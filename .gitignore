@@ -1,0 +1,16 @@
+node_modules/
+dist/
+build/
+.cache/
+*.log
+.env
+.env.local
+.DS_Store
+Thumbs.db
+output/*.xlsx
+output/*.pdf
+output/*.ifc
+output/*.png
+output/*.svg
+*.tmp
+*.bak

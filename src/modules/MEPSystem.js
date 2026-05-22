@@ -67,7 +67,23 @@ export class MEPSystem {
             lightingLoad: b.grossFloorArea * 12,
             powerLoad: b.grossFloorArea * 18,
             cableLength: b.grossFloorArea * 45,
-            distributionBoards: 124
+            distributionBoards: 124,
+            network: {
+                fibreBackbone: 'OM4 100G',
+                networkCabinets: Math.ceil(b.parameters.storeys / 3),
+                wifiAccessPoints: Math.round(b.grossFloorArea / 80),
+                cctvCameras: Math.ceil(b.parameters.storeys * 2.5),
+                accessControlReaders: Math.ceil(b.parameters.storeys * 4),
+                dataCablingLength: b.grossFloorArea * 25,
+                security: {
+                    networkZones: 5,
+                    firewallSegments: 8,
+                    vlanCount: Math.ceil(b.parameters.storeys / 2) + 10,
+                    physicalSecurity: true,
+                    encryption: 'AES-256',
+                    accessPointsIsolation: true
+                }
+            }
         };
     }
 
@@ -94,6 +110,14 @@ export class MEPSystem {
                 pumpFlow: 25,
                 hoseReels: 180,
                 sprinklerZones: 64
+            },
+            leakDetection: {
+                zones: Math.ceil(b.parameters.storeys / 2),
+                sensorsPerFloor: Math.round(b.floorArea / 100),
+                isolationValves: Math.ceil(b.parameters.storeys / 3) * 4,
+                flowMeters: 24,
+                floodSensors: Math.ceil(b.parameters.storeys / 5),
+                autoShutoff: true
             },
             pipeLength: b.grossFloorArea * 18
         };

@@ -1,4 +1,4 @@
-/**
+ /**
  * TPT Skyscraper Designer Main Entry Point
  */
 
@@ -27,6 +27,48 @@ import { ThreeDViewer } from './modules/ThreeDViewer.js';
 import { FloorPlanGenerator } from './modules/FloorPlanGenerator.js';
 import { RenderingEngine } from './modules/RenderingEngine.js';
 import { IFCExporter } from './modules/IFCExporter.js';
+import TransportParkingPlanner from './modules/TransportParkingPlanner.js';
+import AccessibilityComplianceAuditor from './modules/AccessibilityComplianceAuditor.js';
+import PedestrianWindComfortAnalysis from './modules/PedestrianWindComfortAnalysis.js';
+import ConstructionRiskAssessment from './modules/ConstructionRiskAssessment.js';
+import DesignOptionComparator from './modules/DesignOptionComparator.js';
+import WaterManagementDrainageDesign from './modules/WaterManagementDrainageDesign.js';
+import VerticalTransportationOptimiser from './modules/VerticalTransportationOptimiser.js';
+import FacadeThermalBridgingAnalysis from './modules/FacadeThermalBridgingAnalysis.js';
+import ConstructabilityReviewEngine from './modules/ConstructabilityReviewEngine.js';
+import InterTenancyAcousticSeparation from './modules/InterTenancyAcousticSeparation.js';
+import ParametricConstraintSolver from './modules/ParametricConstraintSolver.js';
+import RegressionTestingBenchmark from './modules/RegressionTestingBenchmark.js';
+import SensitivityUncertaintyAnalysis from './modules/SensitivityUncertaintyAnalysis.js';
+import BCFExportEngine from './modules/BCFExportEngine.js';
+import QuantitySurveyorBenchmark from './modules/QuantitySurveyorBenchmark.js';
+import EarthquakeDamageSimulation from './modules/EarthquakeDamageSimulation.js';
+import EmergencyEvacuationModelling from './modules/EmergencyEvacuationModelling.js';
+import RESTApiInterface from './modules/RESTApiInterface.js';
+import CalculationProgressIndicator from './modules/CalculationProgressIndicator.js';
+import { MEPWiringVisualization } from './modules/MEPWiringVisualization.js';
+import { StructuralBendingMomentDiagrams } from './modules/StructuralBendingMomentDiagrams.js';
+import { ConstructionProgrammeGanttGenerator } from './modules/ConstructionProgrammeGanttGenerator.js';
+import { CodeComplianceReportGenerator } from './modules/CodeComplianceReportGenerator.js';
+import { ElementQuantityTakeoff } from './modules/ElementQuantityTakeoff.js';
+import { EmbodiedCarbonReportingDashboard } from './modules/EmbodiedCarbonReportingDashboard.js';
+import { CostRiskSensitivityAnalysis } from './modules/CostRiskSensitivityAnalysis.js';
+import DesignOptimiser from './modules/DesignOptimiser.js';
+import Building3DRenderer from './modules/Building3DRenderer.js';
+import UndoRedoHistory from './modules/UndoRedoHistory.js';
+import * as AmenityFloorPresets from './modules/AmenityFloorPresets.js';
+import * as ParameterPresetFavourites from './modules/ParameterPresetFavourites.js';
+import * as ContextualHelpSystem from './modules/ContextualHelpSystem.js';
+import CarbonBudgetMonitor from './modules/CarbonBudgetMonitor.js';
+import SubcontractorTenderEngine from './modules/SubcontractorTenderEngine.js';
+import ConstructionSequenceAnimator from './modules/ConstructionSequenceAnimator.js';
+import ClimateScenarioModeller from './modules/ClimateScenarioModeller.js';
+import DXFExporter from './modules/DXFExporter.js';
+import AIAssistant from './modules/AIAssistant.js';
+import EPDIntegration from './modules/EPDIntegration.js';
+import LivePricingIntegration from './modules/LivePricingIntegration.js';
+import PrimaveraExporter from './modules/PrimaveraExporter.js';
+import GISContextLoader from './modules/GISContextLoader.js';
 
 console.log('╔══════════════════════════════════════════════════════════╗');
 console.log('║                TPT SKYSCRAPER DESIGNER                  ║');
@@ -71,7 +113,15 @@ console.log(' ...');
 
 console.log('\n⚡ System Ready: Change any parameter and all calculations automatically cascade');
 
-// Generate Trade Packs
+// Attach discipline modules to building model - ORDER IS IMPORTANT!
+skyscraper.structural = new StructuralEngine(skyscraper);
+skyscraper.facade = new FacadeDesigner(skyscraper);
+skyscraper.maintenance = new MaintenanceSystem(skyscraper);
+skyscraper.mep = new MEPSystem(skyscraper);
+skyscraper.fire = new FireEngineering(skyscraper);
+skyscraper.compliance = new CodeComplianceChecker(skyscraper);
+
+// Generate Trade Packs - RUN AFTER ALL ENGINE CALCULATIONS ARE COMPLETED
 console.log('\n📦 GENERATING TRADE WORK PACKS:');
 console.log('═══════════════════════════════════════════════════════════');
 
@@ -92,13 +142,7 @@ console.log(` Spandrel Panels:  ${facadePack.quantities.spandrelPanels}`);
 console.log(` Sealant Length:   ${facadePack.quantities.sealantLength}m`);
 console.log(` Programme Start:  Week ${facadePack.floorBreakdown[1].startWeek}`);
 
-// Attach discipline modules to building model
-skyscraper.structural = new StructuralEngine(skyscraper);
-skyscraper.facade = new FacadeDesigner(skyscraper);
-skyscraper.maintenance = new MaintenanceSystem(skyscraper);
-skyscraper.mep = new MEPSystem(skyscraper);
-skyscraper.fire = new FireEngineering(skyscraper);
-skyscraper.compliance = new CodeComplianceChecker(skyscraper);
+// Dependent modules that require above modules to already be attached
 skyscraper.costEstimator = new CostEstimationEngine(skyscraper);
 skyscraper.logistics = new ConstructionLogisticsPlanner(skyscraper);
 skyscraper.craneScheduler = new CraneLiftScheduler(skyscraper);
@@ -113,6 +157,51 @@ skyscraper.viewer3d = new ThreeDViewer(skyscraper);
 skyscraper.floorPlanGenerator = new FloorPlanGenerator(skyscraper);
 skyscraper.renderingEngine = new RenderingEngine(skyscraper.viewer3d);
 skyscraper.ifcExporter = new IFCExporter(skyscraper);
+skyscraper.transportParking = new TransportParkingPlanner(skyscraper);
+skyscraper.accessibilityAudit = new AccessibilityComplianceAuditor(skyscraper);
+skyscraper.windComfort = new PedestrianWindComfortAnalysis(skyscraper);
+skyscraper.riskAssessment = new ConstructionRiskAssessment(skyscraper);
+skyscraper.designComparator = new DesignOptionComparator();
+skyscraper.waterManagement = new WaterManagementDrainageDesign(skyscraper);
+skyscraper.liftOptimiser = new VerticalTransportationOptimiser(skyscraper);
+skyscraper.thermalBridging = new FacadeThermalBridgingAnalysis(skyscraper);
+skyscraper.constructabilityReview = new ConstructabilityReviewEngine(skyscraper);
+skyscraper.acousticSeparation = new InterTenancyAcousticSeparation(skyscraper);
+skyscraper.constraintSolver = new ParametricConstraintSolver(skyscraper);
+skyscraper.regressionTesting = new RegressionTestingBenchmark(skyscraper);
+skyscraper.sensitivityAnalysis = new SensitivityUncertaintyAnalysis(skyscraper);
+skyscraper.bcfExport = new BCFExportEngine(skyscraper);
+skyscraper.qsBenchmark = new QuantitySurveyorBenchmark(skyscraper);
+skyscraper.earthquakeSimulation = new EarthquakeDamageSimulation(skyscraper);
+skyscraper.evacuationModel = new EmergencyEvacuationModelling(skyscraper);
+skyscraper.api = new RESTApiInterface(skyscraper);
+skyscraper.progress = new CalculationProgressIndicator();
+skyscraper.costRiskAnalysis = new CostRiskSensitivityAnalysis(skyscraper);
+skyscraper.designOptimiser = new DesignOptimiser(skyscraper);
+// Building3DRenderer requires DOM container element - will be initialized by frontend GUI
+// skyscraper.renderer3d = new Building3DRenderer(null, skyscraper);
+skyscraper.undoHistory = new UndoRedoHistory(skyscraper);
+skyscraper.amenityPresets = AmenityFloorPresets;
+skyscraper.presetFavourites = ParameterPresetFavourites;
+skyscraper.helpSystem = ContextualHelpSystem;
+skyscraper.mepWiring = new MEPWiringVisualization(skyscraper);
+skyscraper.bendingMoments = new StructuralBendingMomentDiagrams(skyscraper);
+skyscraper.ganttGenerator = new ConstructionProgrammeGanttGenerator(skyscraper);
+skyscraper.complianceReports = new CodeComplianceReportGenerator(skyscraper);
+skyscraper.quantityTakeoff = new ElementQuantityTakeoff(skyscraper);
+skyscraper.carbonDashboard = new EmbodiedCarbonReportingDashboard(skyscraper);
+
+// New modules — Phase 2
+skyscraper.carbonBudget = new CarbonBudgetMonitor(skyscraper);
+skyscraper.tenderEngine = new SubcontractorTenderEngine(skyscraper);
+skyscraper.sequenceAnimator = new ConstructionSequenceAnimator(skyscraper);
+skyscraper.climateScenarios = new ClimateScenarioModeller(skyscraper);
+skyscraper.dxfExporter = new DXFExporter(skyscraper);
+skyscraper.aiAssistant = new AIAssistant(skyscraper);
+skyscraper.epdIntegration = new EPDIntegration();
+skyscraper.livePricing = new LivePricingIntegration();
+skyscraper.primaveraExporter = new PrimaveraExporter(skyscraper);
+skyscraper.gisContext = new GISContextLoader(skyscraper);
 
 console.log('\n🏗️  STRUCTURAL ENGINEERING REPORT:');
 console.log('═══════════════════════════════════════════════════════════');
@@ -225,6 +314,46 @@ console.log(` Lifecycle Carbon:   ${(carbon.summary.totalLifecycleCarbon / 1000)
 console.log(` Carbon per m²:      ${carbon.summary.carbonPerSqm} kg CO₂e/m²`);
 console.log(` Rating:             ${carbon.benchmarks.rating}`);
 
+// Transport & Parking Planning
+console.log('\n🚗 TRANSPORT & PARKING PLAN:');
+console.log('═══════════════════════════════════════════════════════════');
+const parking = skyscraper.transportParking.recalculate();
+console.log(` Car Parking Required:  ${parking.summary.totalCarParks} spaces`);
+console.log(` Bicycle Parking:       ${parking.summary.totalBicycleParks} spaces`);
+console.log(` Loading Bays:          ${parking.summary.loadingBays} bays`);
+console.log(` Basement Levels:       ${parking.carParking.basementLevelsRequired} levels`);
+console.log(` Parking Area:          ${(parking.summary.parkingGFA / 1000).toFixed(1)} 000 m²`);
+
+// Accessibility Compliance Audit
+console.log('\n♿ ACCESSIBILITY COMPLIANCE AUDIT:');
+console.log('═══════════════════════════════════════════════════════════');
+const accessibility = skyscraper.accessibilityAudit.getReport();
+console.log(` Compliance Standard:   ${accessibility.standard}`);
+console.log(` Compliance Score:      ${accessibility.complianceScore}%`);
+console.log(` Status:                ${accessibility.status}`);
+console.log(` Checks Passed:         ${accessibility.summary.passed} / ${accessibility.summary.totalChecks}`);
+
+// Pedestrian Wind Comfort Analysis
+console.log('\n💨 PEDESTRIAN WIND COMFORT ANALYSIS:');
+console.log('═══════════════════════════════════════════════════════════');
+const windComfort = skyscraper.windComfort.getReport();
+console.log(` Reference Wind Speed:  ${windComfort.referenceWindSpeed.toFixed(1)} m/s`);
+console.log(` Max Ground Wind Speed: ${windComfort.summary.maximumGroundWindSpeed.toFixed(1)} m/s`);
+console.log(` Average Wind Speed:    ${windComfort.summary.averagePedestrianWindSpeed.toFixed(1)} m/s`);
+console.log(` Comfort Rating:        ${windComfort.summary.comfortRating}`);
+console.log(` Acceptable Area:       ${windComfort.summary.acceptableAreaPercentage}%`);
+console.log(` Mitigation Required:   ${windComfort.summary.mitigationRequired ? 'YES' : 'NO'}`);
+
+// Construction Risk Assessment
+console.log('\n⚠️  CONSTRUCTION RISK ASSESSMENT:');
+console.log('═══════════════════════════════════════════════════════════');
+const riskAssessment = skyscraper.riskAssessment.getReport();
+console.log(` Identified Hazards:    ${riskAssessment.summary.totalHazards}`);
+console.log(` HIGH Risks:            ${riskAssessment.summary.highRisks}`);
+console.log(` EXTREME Risks:         ${riskAssessment.summary.extremeRisks}`);
+console.log(` Overall Risk Rating:   ${riskAssessment.summary.overallRiskRating}`);
+console.log(` Safety Score:          ${riskAssessment.summary.safetyScore}%`);
+
 // Generate Export Reports
 console.log('\n📄 EXPORTING DOCUMENTATION:');
 console.log('═══════════════════════════════════════════════════════════');
@@ -236,6 +365,36 @@ reports.exportAllReports('./output').then(generated => {
     });
     console.log('\n✅ All reports exported successfully');
 });
+
+// Carbon Budget Status
+console.log('\n💚 CARBON BUDGET MONITOR:');
+console.log('═══════════════════════════════════════════════════════════');
+skyscraper.carbonBudget.setBudgetFromPreset('NZ_PATHWAY');
+const budgetStatus = skyscraper.carbonBudget.getStatus();
+if (!budgetStatus.error) {
+  console.log(` Budget (NZ Pathway):   ${budgetStatus.budget} tCO₂e`);
+  console.log(` Actual Embodied:       ${budgetStatus.actual} tCO₂e`);
+  console.log(` Budget Used:           ${budgetStatus.percentUsed}%  [${budgetStatus.status}]`);
+  if (budgetStatus.biggestContributor) {
+    console.log(` Biggest contributor:   ${budgetStatus.biggestContributor.material} (${budgetStatus.biggestContributor.percentage}%)`);
+  }
+}
+
+// Climate Scenarios
+console.log('\n🌍 CLIMATE SCENARIO MODELLER:');
+console.log('═══════════════════════════════════════════════════════════');
+const climateReport = skyscraper.climateScenarios.getReportTable();
+Object.entries(climateReport.scenarios).forEach(([key, s]) => {
+  console.log(` ${s.label.padEnd(22)}: ${s.totalOperationalCarbonTCO2e.toLocaleString()} tCO₂e operational over 100yr`);
+});
+console.log(` Climate risk:          ${climateReport.summary.recommendation.split('—')[0].trim()}`);
+
+// Sequence Animator
+console.log('\n🏗️  CONSTRUCTION SEQUENCE ANIMATOR:');
+console.log('═══════════════════════════════════════════════════════════');
+skyscraper.sequenceAnimator.generateTimeline();
+console.log(` Programme weeks:       ${skyscraper.sequenceAnimator.totalWeeks}`);
+console.log(` Facade lag:            ${skyscraper.sequenceAnimator._facadeLagFloors} floors behind structure`);
 
 console.log('\n✅ ✅ ✅ FULL SKYSCRAPER SYSTEM COMPLETE ✅ ✅ ✅');
 console.log('\n ═══════════════════════════════════════════════════════');

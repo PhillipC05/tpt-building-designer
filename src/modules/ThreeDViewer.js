@@ -14,17 +14,32 @@ export class ThreeDViewer {
         this.renderer = null;
         this.controls = null;
         this.buildingMesh = null;
+        this.floorGroups = [];
         
         this.materials = {
             concrete: new THREE.MeshStandardMaterial({ color: 0x888888, roughness: 0.8 }),
             glass: new THREE.MeshStandardMaterial({ color: 0x88ccff, transparent: true, opacity: 0.6 }),
             steel: new THREE.MeshStandardMaterial({ color: 0x666666, metalness: 0.9, roughness: 0.2 }),
             floor: new THREE.MeshStandardMaterial({ color: 0xdddddd, side: THREE.DoubleSide }),
-            core: new THREE.MeshStandardMaterial({ color: 0x555555 })
+            core: new THREE.MeshStandardMaterial({ color: 0x555555 }),
+            piling: new THREE.MeshStandardMaterial({ color: 0x665544, roughness: 0.9 }),
+            powerCable: new THREE.MeshStandardMaterial({ color: 0xcc2222 }),
+            dataCable: new THREE.MeshStandardMaterial({ color: 0x2222cc }),
+            cableTray: new THREE.MeshStandardMaterial({ color: 0x777777, metalness: 0.6 })
+        };
+        
+        this.visibleLayers = {
+            structure: true,
+            foundations: true,
+            services: true
         };
     }
 
     init(containerElement) {
+        // Guard against zero size container
+        const width = containerElement.clientWidth || 1;
+        const height = containerElement.clientHeight || 1;
+        
         // Scene setup
         this.scene = new THREE.Scene();
         this.scene.background = new THREE.Color(0xf0f0f0);
@@ -32,7 +47,7 @@ export class ThreeDViewer {
         // Camera
         this.camera = new THREE.PerspectiveCamera(
             60, 
-            containerElement.clientWidth / containerElement.clientHeight, 
+            width / height, 
             0.1, 
             5000
         );
@@ -44,11 +59,23 @@ export class ThreeDViewer {
         
         // Renderer
         this.renderer = new THREE.WebGLRenderer({ antialias: true });
-        this.renderer.setSize(containerElement.clientWidth, containerElement.clientHeight);
+        this.renderer.setSize(width, height);
         this.renderer.setPixelRatio(window.devicePixelRatio);
         this.renderer.shadowMap.enabled = true;
         
         containerElement.appendChild(this.renderer.domElement);
+        
+        // Window resize handler
+        this.handleResize = () => {
+            const w = containerElement.clientWidth || 1;
+            const h = containerElement.clientHeight || 1;
+            
+            this.camera.aspect = w / h;
+            this.camera.updateProjectionMatrix();
+            this.renderer.setSize(w, h);
+        };
+        
+        window.addEventListener('resize', this.handleResize);
         
         // Controls
         this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -88,7 +115,10 @@ export class ThreeDViewer {
         const coreSize = Math.sqrt(this.building.floorArea * p.coreRatio);
         
         // Create each floor
-        this.building.floors.forEach((floor) => {
+        this.building.floors.forEach((floor, floorIndex) => {
+            const floorGroup = new THREE.Group();
+            floorGroup.userData.floorIndex = floorIndex;
+            
             // Floor slab
             const slabGeometry = new THREE.BoxGeometry(
                 p.buildingWidth,
@@ -98,8 +128,8 @@ export class ThreeDViewer {
             const slab = new THREE.Mesh(slabGeometry, this.materials.concrete);
             slab.position.set(0, floor.elevation + 0.15, 0);
             slab.receiveShadow = true;
+            floorGroup.add(slab);
             slab.castShadow = true;
-            this.buildingMesh.add(slab);
             
             // Walls
             if (floor.height > 0) {
@@ -112,18 +142,112 @@ export class ThreeDViewer {
                 );
                 const facade = new THREE.Mesh(facadeGeometry, this.materials.glass);
                 facade.position.set(0, floor.elevation + 0.3 + wallHeight / 2, 0);
-                this.buildingMesh.add(facade);
+                floorGroup.add(facade);
                 
                 // Core
                 const coreGeometry = new THREE.BoxGeometry(coreSize, wallHeight, coreSize);
                 const core = new THREE.Mesh(coreGeometry, this.materials.core);
                 core.position.set(0, floor.elevation + 0.3 + wallHeight / 2, 0);
                 core.castShadow = true;
-                this.buildingMesh.add(core);
+                floorGroup.add(core);
             }
+            
+            this.floorGroups.push(floorGroup);
+            this.buildingMesh.add(floorGroup);
         });
         
+        // Add Foundations and Piling
+        this.generateFoundations();
+        
+        // Add MEP Services
+        this.generateMEPServices();
+        
         this.scene.add(this.buildingMesh);
+    }
+
+    generateFoundations() {
+        const p = this.building.parameters;
+        
+        // Pile cap slab
+        const pileCapGeometry = new THREE.BoxGeometry(p.buildingWidth, 1.2, p.buildingDepth);
+        const pileCap = new THREE.Mesh(pileCapGeometry, this.materials.concrete);
+        pileCap.position.set(0, -0.6, 0);
+        pileCap.castShadow = true;
+        pileCap.receiveShadow = true;
+        this.buildingMesh.add(pileCap);
+        
+        // Generate bored piles
+        const pileCountX = Math.floor(p.buildingWidth / 6);
+        const pileCountY = Math.floor(p.buildingDepth / 6);
+        const pileDepth = 18; // 18m deep piles
+        
+        for (let x = 0; x < pileCountX; x++) {
+            for (let y = 0; y < pileCountY; y++) {
+                const pileGeometry = new THREE.CylinderGeometry(0.45, 0.45, pileDepth, 12);
+                const pile = new THREE.Mesh(pileGeometry, this.materials.piling);
+                pile.position.set(
+                    -p.buildingWidth/2 + 3 + x * 6,
+                    -pileDepth/2 - 0.6,
+                    -p.buildingDepth/2 + 3 + y * 6
+                );
+                pile.castShadow = true;
+                this.buildingMesh.add(pile);
+            }
+        }
+    }
+
+    generateMEPServices() {
+        const p = this.building.parameters;
+        const coreSize = Math.sqrt(this.building.floorArea * p.coreRatio);
+        
+        this.building.floors.forEach((floor, floorIndex) => {
+            const floorGroup = this.floorGroups[floorIndex];
+            const baseHeight = floor.elevation + 0.35;
+            
+            // Perimeter cable tray runs
+            const trayPositions = [
+                { x: 0, z: -p.buildingDepth/2 + 1.5 },
+                { x: 0, z: p.buildingDepth/2 - 1.5 },
+                { x: -p.buildingWidth/2 + 1.5, z: 0 },
+                { x: p.buildingWidth/2 - 1.5, z: 0 }
+            ];
+            
+            trayPositions.forEach(pos => {
+                // Main cable tray
+                const trayGeometry = new THREE.BoxGeometry(p.buildingWidth * 0.9, 0.08, 0.3);
+                const tray = new THREE.Mesh(trayGeometry, this.materials.cableTray);
+                tray.position.set(pos.x, baseHeight + 2.6, pos.z);
+                floorGroup.add(tray);
+                
+                // Power cables inside tray
+                for (let i = 0; i < 6; i++) {
+                    const cableGeo = new THREE.CylinderGeometry(0.015, 0.015, p.buildingWidth * 0.88, 6);
+                    const cable = new THREE.Mesh(cableGeo, i < 4 ? this.materials.powerCable : this.materials.dataCable);
+                    cable.rotation.z = Math.PI / 2;
+                    cable.position.set(pos.x, baseHeight + 2.6 + 0.01 + i * 0.022, pos.z);
+                    floorGroup.add(cable);
+                }
+            });
+            
+            // Distribution cable runs from core to perimeter
+            const runCount = 8;
+            for (let i = 0; i < runCount; i++) {
+                const angle = (i / runCount) * Math.PI * 2;
+                const runLength = p.buildingWidth * 0.42;
+                
+                const cableGeo = new THREE.CylinderGeometry(0.012, 0.012, runLength, 6);
+                const cable = new THREE.Mesh(cableGeo, i % 2 === 0 ? this.materials.powerCable : this.materials.dataCable);
+                
+                cable.rotation.x = Math.PI / 2;
+                cable.rotation.z = angle;
+                cable.position.set(
+                    Math.cos(angle) * runLength / 2,
+                    baseHeight + 2.7,
+                    Math.sin(angle) * runLength / 2
+                );
+                floorGroup.add(cable);
+            }
+        });
     }
 
     createGroundPlane() {
@@ -147,7 +271,14 @@ export class ThreeDViewer {
     }
 
     animate() {
+        if (!this.renderer || !this.scene || !this.camera) return;
+        
         requestAnimationFrame(() => this.animate());
+        
+        // Skip rendering when canvas has zero dimensions (prevents WebGL framebuffer errors)
+        const canvas = this.renderer.domElement;
+        if (canvas.width === 0 || canvas.height === 0) return;
+        
         this.controls.update();
         this.renderer.render(this.scene, this.camera);
     }
@@ -181,7 +312,93 @@ export class ThreeDViewer {
         });
     }
 
+    setVisibleFloor(floorIndex) {
+        if (floorIndex === -1) {
+            // Show all floors
+            this.floorGroups.forEach(group => group.visible = true);
+        } else {
+            // Show only selected floor
+            this.floorGroups.forEach((group, idx) => {
+                group.visible = (idx === floorIndex);
+            });
+            
+            // Move camera to floor height
+            const floor = this.building.floors[floorIndex];
+            this.controls.target.set(0, floor.elevation + floor.height / 2, 0);
+            this.controls.update();
+        }
+    }
+
+    showFloorsUpTo(floorIndex) {
+        this.floorGroups.forEach((group, idx) => {
+            group.visible = (idx <= floorIndex);
+        });
+    }
+
+    /**
+     * Update building geometry in-place when model parameters change.
+     * Reuses the existing scene, renderer, camera, and controls — only
+     * disposes and rebuilds the building mesh group.
+     */
+    update() {
+        if (!this.scene) return;
+
+        // Remove old building mesh and dispose its geometries
+        if (this.buildingMesh) {
+            this.buildingMesh.traverse(obj => {
+                if (obj.isMesh) {
+                    obj.geometry.dispose();
+                }
+            });
+            this.scene.remove(this.buildingMesh);
+        }
+
+        this.buildingMesh = null;
+        this.floorGroups = [];
+
+        // Reposition camera for new building dimensions
+        const p = this.building.parameters;
+        this.camera.position.set(
+            p.buildingWidth * 2,
+            this.building.totalHeight * 0.5,
+            p.buildingDepth * 2
+        );
+        this.controls.target.set(0, this.building.totalHeight * 0.4, 0);
+        this.controls.update();
+
+        // Rebuild building geometry
+        this.generateBuildingGeometry();
+    }
+
     dispose() {
-        this.renderer.dispose();
+        // Stop animation loop
+        this.animationId = null;
+        
+        // Remove resize listener
+        if (this.handleResize) {
+            window.removeEventListener('resize', this.handleResize);
+        }
+        
+        // Remove canvas from DOM
+        if (this.renderer && this.renderer.domElement && this.renderer.domElement.parentNode) {
+            this.renderer.domElement.parentNode.removeChild(this.renderer.domElement);
+        }
+        
+        // Dispose renderer
+        if (this.renderer) {
+            this.renderer.dispose();
+        }
+        
+        // Dispose controls
+        if (this.controls) {
+            this.controls.dispose();
+        }
+        
+        // Clear scene references
+        this.scene = null;
+        this.camera = null;
+        this.renderer = null;
+        this.controls = null;
+        this.buildingMesh = null;
     }
 }

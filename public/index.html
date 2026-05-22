@@ -4,13 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TPT Skyscraper Designer</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="icon" type="image/x-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏗️%3C/text%3E%3C/svg%3E">
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/dist/tailwind.css">
+    <!--
     <style>
         body { font-family: system-ui, -apple-system, sans-serif; }
         #viewer-container { width: 100%; height: 100%; background: #f0f0f0; }
         .param-input { width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px; }
         .tab-active { background: #2563eb; color: white; }
     </style>
+    -->
 </head>
 <body class="bg-gray-100 h-screen overflow-hidden">
     <div class="h-full flex flex-col">
@@ -20,7 +24,9 @@
             <div class="flex gap-4">
                 <button id="saveBtn" class="bg-blue-600 px-4 py-1.5 rounded hover:bg-blue-700">💾 Save Version</button>
                 <button id="exportBtn" class="bg-green-600 px-4 py-1.5 rounded hover:bg-green-700">📦 Export Trade Packs</button>
-                <button id="compareBtn" class="bg-purple-600 px-4 py-1.5 rounded hover:bg-purple-700">📊 Compare Designs</button>
+            <button id="floorPlanBtn" class="bg-orange-600 px-4 py-1.5 rounded hover:bg-orange-700">📐 Floor Layouts</button>
+            <button id="compareBtn" class="bg-purple-600 px-4 py-1.5 rounded hover:bg-purple-700">📊 Compare Designs</button>
+            <button id="aiSettingsBtn" class="bg-slate-600 px-4 py-1.5 rounded hover:bg-slate-500">⚙️ AI Settings</button>
             </div>
         </header>
 
@@ -54,21 +60,193 @@
                                 <input type="range" id="param-coreRatio" class="w-full" value="0.22" min="0.15" max="0.35" step="0.01">
                                 <span id="coreRatioValue" class="text-sm text-gray-500">22%</span>
                             </div>
-                            <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Region</label>
-                                <select id="param-region" class="param-input">
-                                    <option value="NZ">New Zealand</option>
-                                    <option value="AU">Australia</option>
-                                    <option value="US">United States</option>
-                                    <option value="EU">Europe</option>
-                                </select>
-                            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Region</label>
+                <select id="param-region" class="param-input">
+                    <optgroup label="Oceania">
+                        <option value="NZ">New Zealand</option>
+                        <option value="AU">Australia</option>
+                        <option value="PG">Papua New Guinea</option>
+                        <option value="FJ">Fiji</option>
+                    </optgroup>
+                    <optgroup label="North America">
+                        <option value="US">United States</option>
+                        <option value="CA">Canada</option>
+                        <option value="MX">Mexico</option>
+                    </optgroup>
+                    <optgroup label="Europe">
+                        <option value="UK">United Kingdom</option>
+                        <option value="DE">Germany</option>
+                        <option value="FR">France</option>
+                        <option value="NL">Netherlands</option>
+                        <option value="ES">Spain</option>
+                        <option value="IT">Italy</option>
+                        <option value="PL">Poland</option>
+                        <option value="SE">Sweden</option>
+                    </optgroup>
+                    <optgroup label="Asia">
+                        <option value="JP">Japan</option>
+                        <option value="CN">China</option>
+                        <option value="KR">South Korea</option>
+                        <option value="SG">Singapore</option>
+                        <option value="HK">Hong Kong</option>
+                        <option value="IN">India</option>
+                        <option value="MY">Malaysia</option>
+                        <option value="TH">Thailand</option>
+                    </optgroup>
+                    <optgroup label="Middle East">
+                        <option value="AE">United Arab Emirates</option>
+                        <option value="SA">Saudi Arabia</option>
+                        <option value="QA">Qatar</option>
+                    </optgroup>
+                    <optgroup label="South America">
+                        <option value="BR">Brazil</option>
+                        <option value="AR">Argentina</option>
+                        <option value="CL">Chile</option>
+                    </optgroup>
+                    <optgroup label="Africa">
+                        <option value="ZA">South Africa</option>
+                        <option value="NG">Nigeria</option>
+                        <option value="KE">Kenya</option>
+                    </optgroup>
+                </select>
+            </div>
                         </div>
 
                         <div class="mt-6">
                             <button id="updateBtn" class="w-full bg-blue-600 text-white py-2 rounded font-medium hover:bg-blue-700">
                                 🔄 Update Building Model
                             </button>
+                        </div>
+                    </div>
+
+                    <!-- Floor Amenity Assignment -->
+                    <div>
+                        <h2 class="text-lg font-semibold mb-3 border-b pb-2">Floor Amenity Assignment</h2>
+                        
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Select Level</label>
+                                <select id="amenity-level" class="param-input">
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Assign Amenity Type</label>
+                                <select id="amenity-type" class="param-input">
+                                    <option value="">Default Office Floor</option>
+                                    <option value="carpark">🚗 Car Park</option>
+                                    <option value="retail">🛒 Retail / Mall</option>
+                                    <option value="restaurant">🍽️ Restaurant / F&B</option>
+                                    <option value="gym">🏋️ Gymnasium</option>
+                                    <option value="pool">🏊 Swimming Pool</option>
+                                    <option value="helipad">🚁 Roof Helipad</option>
+                                    <option value="hotel">🏨 Hotel Guest Rooms</option>
+                                    <option value="service">🚚 Service / Loading Dock</option>
+                                    <option value="storage">📦 Storage Warehouse</option>
+                                    <option value="vault">🔒 Secure Vault</option>
+                                    <option value="lobby">🏢 Main Lobby</option>
+                                    <option value="endoftrip">🚲 End Of Trip Facilities</option>
+                                    <option value="fireservices">🔥 Fire Services Plant</option>
+                                </select>
+                            </div>
+                            
+                            <div class="flex gap-2">
+                                <button id="applyAmenityBtn" class="flex-1 bg-orange-600 text-white py-2 rounded font-medium hover:bg-orange-700">
+                                    ✅ Apply To Floor
+                                </button>
+                                <button id="resetAmenityBtn" class="flex-1 bg-gray-500 text-white py-2 rounded font-medium hover:bg-gray-600">
+                                    🔄 Reset
+                                </button>
+                            </div>
+                            
+                            <div class="mt-4 p-3 bg-blue-50 border border-blue-200 rounded text-sm">
+                                <div class="font-medium mb-1">💡 Tip:</div>
+                                <div class="text-gray-600">Use negative level numbers for underground basement parking levels.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Building Presets -->
+                    <div>
+                        <h2 class="text-lg font-semibold mb-3 border-b pb-2">📚 Real Building Presets</h2>
+                        
+                        <div class="space-y-2">
+                            <select id="building-preset" class="param-input">
+                                <option value="">Select a reference building</option>
+                                <optgroup label="World Famous Skyscrapers">
+                                    <option value="burj_khalifa">Burj Khalifa (Dubai)</option>
+                                    <option value="one_wtc">One World Trade Center (NYC)</option>
+                                    <option value="shanghai_tower">Shanghai Tower</option>
+                                    <option value="empire_state">Empire State Building</option>
+                                    <option value="petronas">Petronas Towers (Kuala Lumpur)</option>
+                                    <option value="taipei_101">Taipei 101</option>
+                                    <option value="willis_tower">Willis / Sears Tower</option>
+                                    <option value="shard">The Shard (London)</option>
+                                    <option value="lotte_world">Lotte World Tower</option>
+                                    <option value="salesforce">Salesforce Tower San Francisco</option>
+                                </optgroup>
+                                <optgroup label="Oceania">
+                                    <option value="sky_tower">Sky Tower Auckland</option>
+                                    <option value="q1">Q1 Gold Coast</option>
+                                </optgroup>
+                            </select>
+                            
+                            <button id="loadPresetBtn" class="w-full bg-purple-600 text-white py-2 rounded font-medium hover:bg-purple-700">
+                                📥 Load Preset Building
+                            </button>
+                            
+                            <div class="mt-3 p-3 bg-gray-50 border rounded text-xs text-gray-600">
+                                💡 These are representative technical examples for demonstration purposes only.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Rendering Options -->
+                    <div>
+                        <h2 class="text-lg font-semibold mb-3 border-b pb-2">Rendering Options</h2>
+                        
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Render Quality</label>
+                                <select id="render-quality" class="param-input">
+                                    <option value="quick">Quick Performance</option>
+                                    <option value="full" selected>Full Quality</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="flex items-center gap-2 text-sm">
+                                    <input type="checkbox" id="render-ao" checked>
+                                    <span>Ambient Occlusion</span>
+                                </label>
+                            </div>
+                            
+                            <div>
+                                <label class="flex items-center gap-2 text-sm">
+                                    <input type="checkbox" id="render-aa" checked>
+                                    <span>Anti-Aliasing (SMAA)</span>
+                                </label>
+                            </div>
+                            
+                            <div>
+                                <label class="flex items-center gap-2 text-sm">
+                                    <input type="checkbox" id="render-autoQuality" checked>
+                                    <span>Auto Quality While Navigating</span>
+                                </label>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Time of Day</label>
+                                <input type="range" id="render-timeOfDay" class="w-full" min="0" max="24" step="0.5" value="12">
+                                <span id="timeOfDayValue" class="text-sm text-gray-500">12:00</span>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Exposure</label>
+                                <input type="range" id="render-exposure" class="w-full" min="0.5" max="2.0" step="0.1" value="1.0">
+                                <span id="exposureValue" class="text-sm text-gray-500">1.0x</span>
+                            </div>
                         </div>
                     </div>
 
@@ -94,6 +272,40 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- Carbon Budget Monitor -->
+                    <div>
+                        <h3 class="font-semibold mb-3 border-b pb-2">Carbon Budget</h3>
+                        <div class="space-y-2">
+                            <div class="flex gap-1 flex-wrap">
+                                <button class="carbon-preset-btn text-xs px-2 py-1 border rounded hover:bg-green-50" data-preset="NZ_PATHWAY">NZ 1.5°C</button>
+                                <button class="carbon-preset-btn text-xs px-2 py-1 border rounded hover:bg-green-50" data-preset="GREEN_STAR_6">Green Star 6★</button>
+                                <button class="carbon-preset-btn text-xs px-2 py-1 border rounded hover:bg-green-50" data-preset="LEED_PLATINUM">LEED Plat.</button>
+                                <button class="carbon-preset-btn text-xs px-2 py-1 border rounded hover:bg-green-50" data-preset="NET_ZERO">Net Zero</button>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <input type="number" id="carbon-budget-input" class="param-input text-sm" placeholder="Budget (tCO₂e)" style="flex:1">
+                                <button id="carbon-budget-set" class="text-xs bg-green-600 text-white px-2 py-1.5 rounded">Set</button>
+                            </div>
+                            <div class="text-xs text-gray-500" id="carbon-budget-label">Preset: NZ Pathway</div>
+                            <div class="w-full bg-gray-200 rounded-full h-3 mt-1">
+                                <div id="carbon-budget-bar" class="h-3 rounded-full bg-green-500 transition-all duration-500" style="width:0%"></div>
+                            </div>
+                            <div class="text-xs" id="carbon-budget-status">--</div>
+                            <div class="text-xs text-gray-500 italic" id="carbon-budget-tip"></div>
+                        </div>
+                    </div>
+
+                    <!-- GIS Site Context -->
+                    <div>
+                        <h3 class="font-semibold mb-3 border-b pb-2">Site Context (GIS)</h3>
+                        <div class="space-y-2">
+                            <input type="text" id="gis-address" class="param-input text-sm" placeholder="e.g. Sky Tower, Auckland">
+                            <button id="gis-load-btn" class="w-full bg-teal-600 text-white py-1.5 rounded text-sm hover:bg-teal-700">Load Site Context</button>
+                            <div id="gis-status" class="text-xs text-gray-500"></div>
+                            <div id="gis-summary" class="text-xs bg-teal-50 border border-teal-200 rounded p-2 hidden"></div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -105,7 +317,8 @@
                     <button class="view-btn px-3 py-1 rounded text-sm hover:bg-gray-300" data-view="front">Front</button>
                     <button class="view-btn px-3 py-1 rounded text-sm hover:bg-gray-300" data-view="side">Side</button>
                     <button class="view-btn px-3 py-1 rounded text-sm hover:bg-gray-300" data-view="top">Top</button>
-                    <div class="ml-auto flex gap-2">
+                    <div class="ml-auto flex gap-2 items-center">
+                        <button id="animateBtn" class="px-3 py-1 rounded text-sm bg-amber-500 text-white hover:bg-amber-600">▶ Animate</button>
                         <label class="flex items-center gap-2 text-sm">
                             <input type="checkbox" id="wireframeToggle">
                             Wireframe
@@ -115,6 +328,19 @@
 
                 <!-- 3D Canvas Container -->
                 <div id="viewer-container" class="flex-1"></div>
+
+                <!-- Animation Controls (hidden by default) -->
+                <div id="anim-controls" class="bg-amber-50 border-t border-amber-200 px-4 py-2 hidden">
+                    <div class="flex items-center gap-3">
+                        <button id="anim-play" class="bg-amber-500 text-white px-3 py-1 rounded text-sm hover:bg-amber-600">▶ Play</button>
+                        <button id="anim-pause" class="bg-gray-500 text-white px-3 py-1 rounded text-sm hover:bg-gray-600">⏸ Pause</button>
+                        <button id="anim-reset" class="bg-gray-400 text-white px-3 py-1 rounded text-sm hover:bg-gray-500">⏮ Reset</button>
+                        <input type="range" id="anim-scrubber" class="flex-1" min="0" max="100" value="0">
+                        <span id="anim-week-label" class="text-sm font-medium w-24 text-right">Week 0 of 0</span>
+                        <button id="anim-close" class="text-gray-400 hover:text-gray-600 text-lg leading-none">✕</button>
+                    </div>
+                    <div class="text-xs text-amber-600 mt-1" id="anim-status">Structure: floor 0 | Facade: floor 0 | 0% complete</div>
+                </div>
 
                 <!-- Status Bar -->
                 <div class="bg-gray-800 text-white px-4 py-1.5 text-sm flex justify-between">
@@ -126,10 +352,11 @@
             <!-- Right Sidebar -->
             <div class="w-72 bg-white border-l overflow-y-auto">
                 <!-- Tabs -->
-                <div class="flex border-b">
-                    <button class="tab-btn flex-1 py-2 text-sm tab-active" data-tab="exports">Exports</button>
-                    <button class="tab-btn flex-1 py-2 text-sm" data-tab="versions">Versions</button>
-                    <button class="tab-btn flex-1 py-2 text-sm" data-tab="compare">Compare</button>
+                <div class="flex border-b text-xs">
+                    <button class="tab-btn flex-1 py-2 tab-active" data-tab="exports">Exports</button>
+                    <button class="tab-btn flex-1 py-2" data-tab="tender">Tender</button>
+                    <button class="tab-btn flex-1 py-2" data-tab="versions">Versions</button>
+                    <button class="tab-btn flex-1 py-2" data-tab="compare">Compare</button>
                 </div>
 
                 <div id="tab-content" class="p-4">
@@ -137,16 +364,47 @@
                     <div id="tab-exports" class="tab-panel">
                         <h3 class="font-semibold mb-3">Trade Work Packs</h3>
                         <div class="space-y-2">
-                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm">🏗️ Structural Concrete</button>
-                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm">🔩 Structural Steel</button>
-                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm">🏢 Facade Systems</button>
-                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm">⚙️ MEP Services</button>
-                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm">🔥 Fire Protection</button>
-                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm">🛗 Lift Systems</button>
-                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm">🧱 Internal Fitout</button>
-                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm">🌍 Site Works</button>
+                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm" data-trade="GROUNDWORKS">⛏️ Foundations & Piling</button>
+                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm" data-trade="STRUCTURAL">🏗️ Structural Concrete</button>
+                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm" data-trade="STEEL">🔩 Structural Steel</button>
+                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm" data-trade="FACADE">🏢 Facade Systems</button>
+                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm" data-trade="ROOFING">🏠 Roofing & Waterproofing</button>
+                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm" data-trade="MECHANICAL">⚙️ MEP Services</button>
+                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm" data-trade="FIRE">🔥 Fire Protection</button>
+                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm" data-trade="LIFTS">🛗 Lift Systems</button>
+                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm" data-trade="FINISHES">🧱 Internal Fitout</button>
+                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm" data-trade="SITEWORKS">🌍 Site Works</button>
+                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm" data-trade="SITEESTABLISH">🚧 Site Establishment</button>
+                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm" data-trade="STRUCTURAL">✅ Commissioning</button>
+                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm" data-trade="FACADE">📐 Professional Services</button>
                         </div>
-                        <button class="w-full mt-4 bg-green-600 text-white py-2 rounded text-sm">📦 Export All Packs</button>
+                        <button id="exportAllBtn" class="w-full mt-4 bg-green-600 text-white py-2 rounded text-sm hover:bg-green-700">📦 Export All Packs</button>
+                    </div>
+
+                    <!-- Tender Tab -->
+                    <div id="tab-tender" class="tab-panel hidden">
+                        <h3 class="font-semibold mb-3">Generate Tender Packs</h3>
+                        <p class="text-xs text-gray-500 mb-3">Download a self-contained HTML tender file for each trade. Subcontractors open it, fill in their rates, and send back a .tenderreturn file.</p>
+                        <div class="space-y-1">
+                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-amber-50 text-sm tender-gen-btn" data-trade="GROUNDWORKS">⛏️ Foundations & Piling</button>
+                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-amber-50 text-sm tender-gen-btn" data-trade="STRUCTURAL">🏗️ Structural Concrete</button>
+                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-amber-50 text-sm tender-gen-btn" data-trade="STEEL">🔩 Structural Steel</button>
+                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-amber-50 text-sm tender-gen-btn" data-trade="FACADE">🏢 Facade Systems</button>
+                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-amber-50 text-sm tender-gen-btn" data-trade="MECHANICAL">⚙️ Mechanical</button>
+                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-amber-50 text-sm tender-gen-btn" data-trade="ELECTRICAL">⚡ Electrical</button>
+                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-amber-50 text-sm tender-gen-btn" data-trade="PLUMBING">💧 Hydraulic</button>
+                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-amber-50 text-sm tender-gen-btn" data-trade="FINISHES">🧱 Internal Fitout</button>
+                        </div>
+                        <div class="mt-4 border-t pt-4">
+                            <h4 class="font-semibold text-sm mb-2">Import Tender Returns</h4>
+                            <p class="text-xs text-gray-500 mb-2">Import .tenderreturn files from subcontractors to compare pricing.</p>
+                            <button id="importTenderReturn" class="w-full bg-blue-600 text-white py-1.5 rounded text-sm hover:bg-blue-700">📂 Import Tender Return</button>
+                            <input type="file" id="tender-return-loader" accept=".tenderreturn,.json" style="display:none" multiple>
+                            <div id="tender-comparison" class="mt-3 hidden">
+                                <h4 class="font-semibold text-xs mb-1">Tender Comparison</h4>
+                                <div id="tender-comparison-table" class="text-xs overflow-x-auto"></div>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Versions Tab -->
@@ -186,7 +444,23 @@
     {
         "imports": {
             "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-            "three/examples/jsm/controls/OrbitControls.js": "https://unpkg.com/three@0.160.0/examples/jsm/controls/OrbitControls.js"
+            "three/examples/jsm/controls/OrbitControls.js": "https://unpkg.com/three@0.160.0/examples/jsm/controls/OrbitControls.js",
+            "three/examples/jsm/postprocessing/EffectComposer.js": "https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js",
+            "three/examples/jsm/postprocessing/RenderPass.js": "https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/RenderPass.js",
+            "three/examples/jsm/postprocessing/SAOPass.js": "https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/SAOPass.js",
+            "three/examples/jsm/postprocessing/UnrealBloomPass.js": "https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js",
+            "three/examples/jsm/postprocessing/SMAAPass.js": "https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/SMAAPass.js",
+            "three/examples/jsm/postprocessing/OutputPass.js": "https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/OutputPass.js",
+            "three/examples/jsm/postprocessing/ShaderPass.js": "https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/ShaderPass.js",
+            "three/examples/jsm/shaders/GammaCorrectionShader.js": "https://unpkg.com/three@0.160.0/examples/jsm/shaders/GammaCorrectionShader.js",
+            "three/examples/jsm/shaders/CopyShader.js": "https://unpkg.com/three@0.160.0/examples/jsm/shaders/CopyShader.js",
+            "three/examples/jsm/shaders/SAOShader.js": "https://unpkg.com/three@0.160.0/examples/jsm/shaders/SAOShader.js",
+            "three/examples/jsm/shaders/SMAAShader.js": "https://unpkg.com/three@0.160.0/examples/jsm/shaders/SMAAShader.js",
+            "three/examples/jsm/shaders/LuminosityShader.js": "https://unpkg.com/three@0.160.0/examples/jsm/shaders/LuminosityShader.js",
+            "three/examples/jsm/shaders/ToneMapShader.js": "https://unpkg.com/three@0.160.0/examples/jsm/shaders/ToneMapShader.js",
+            "uuid": "https://esm.sh/uuid@9.0.1",
+            "pdf-lib": "https://esm.sh/pdf-lib@1.17.1",
+            "exceljs": "https://esm.sh/exceljs@4.4.0"
         }
     }
     </script>
@@ -194,22 +468,63 @@
     <script type="module">
         import * as THREE from 'three';
         import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-        import { BuildingModel } from '../src/core/BuildingModel.js';
+        import skyscraper from '../src/index.js';
         import { ThreeDViewer } from '../src/modules/ThreeDViewer.js';
+        import { RenderingEngine } from '../src/modules/RenderingEngine.js';
 
-        // Initialize building model
-        let skyscraper = new BuildingModel({
-            storeys: 60,
-            buildingWidth: 42,
-            buildingDepth: 42,
-            typicalFloorHeight: 3.9,
-            coreRatio: 0.22
-        });
+        // ── localStorage persistence helpers ──────────────────────────────
+        const STORAGE_KEY = 'tpt_building_params';
+        const VERSIONS_KEY = 'tpt_building_versions';
+
+        function saveParamsToStorage(params, label = null) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(params));
+            if (label) {
+                const versions = JSON.parse(localStorage.getItem(VERSIONS_KEY) || '[]');
+                versions.unshift({ label, params, savedAt: new Date().toISOString() });
+                if (versions.length > 20) versions.length = 20; // cap at 20 saved versions
+                localStorage.setItem(VERSIONS_KEY, JSON.stringify(versions));
+            }
+        }
+
+        function restoreParamsFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch { return null; }
+        }
+
+        function applyParamsToForm(params) {
+            if (!params) return;
+            if (params.storeys)           document.getElementById('param-storeys').value = params.storeys;
+            if (params.buildingWidth)     document.getElementById('param-width').value = params.buildingWidth;
+            if (params.buildingDepth)     document.getElementById('param-depth').value = params.buildingDepth;
+            if (params.typicalFloorHeight) document.getElementById('param-floorHeight').value = params.typicalFloorHeight;
+            if (params.coreRatio) {
+                document.getElementById('param-coreRatio').value = params.coreRatio;
+                document.getElementById('coreRatioValue').textContent = `${Math.round(params.coreRatio * 100)}%`;
+            }
+            if (params.region)            document.getElementById('param-region').value = params.region;
+        }
+
+        // ── Initialize building model - Full system with ALL modules loaded ──
+        window.skyscraper = skyscraper;
+
+        // Restore last-used parameters if available
+        const savedParams = restoreParamsFromStorage();
+        if (savedParams) {
+            skyscraper.updateParameters(savedParams);
+            applyParamsToForm(savedParams);
+        }
 
         // Initialize 3D Viewer
         const viewer = new ThreeDViewer(skyscraper);
         const container = document.getElementById('viewer-container');
         viewer.init(container);
+
+        // Initialize Rendering Engine
+        const renderingEngine = new RenderingEngine(viewer);
+        renderingEngine.init();
+        renderingEngine.enableAutoQualitySwitching();
 
         // Update statistics display
         function updateStatistics() {
@@ -221,19 +536,29 @@
 
         // Update building when parameters change
         document.getElementById('updateBtn').addEventListener('click', () => {
-            skyscraper.updateParameters({
+            const params = {
                 storeys: parseInt(document.getElementById('param-storeys').value),
                 buildingWidth: parseFloat(document.getElementById('param-width').value),
                 buildingDepth: parseFloat(document.getElementById('param-depth').value),
                 typicalFloorHeight: parseFloat(document.getElementById('param-floorHeight').value),
-                coreRatio: parseFloat(document.getElementById('param-coreRatio').value)
-            });
+                coreRatio: parseFloat(document.getElementById('param-coreRatio').value),
+                region: document.getElementById('param-region').value
+            };
+            skyscraper.updateParameters(params);
+            saveParamsToStorage(params);
 
-            // Refresh 3D view
-            viewer.dispose();
-            viewer.init(container);
+            // Refresh 3D view in-place (reuses scene/renderer/camera)
+            viewer.update();
             updateStatistics();
             document.getElementById('statusText').textContent = '✅ Model regenerated successfully';
+        });
+
+        // Save named version to localStorage
+        document.getElementById('saveBtn').addEventListener('click', () => {
+            const label = prompt('Version name (leave blank for auto-label):') ||
+                `Version ${new Date().toLocaleString()}`;
+            saveParamsToStorage(skyscraper.parameters, label);
+            document.getElementById('statusText').textContent = `✅ Saved: "${label}"`;
         });
 
         // View controls
@@ -255,6 +580,46 @@
             document.getElementById('coreRatioValue').textContent = `${Math.round(e.target.value * 100)}%`;
         });
 
+        // Rendering Options Controls
+        document.getElementById('render-quality').addEventListener('change', (e) => {
+            renderingEngine.setQualityLevel(e.target.value);
+            document.getElementById('statusText').textContent = `✅ Render quality set to ${e.target.value}`;
+        });
+
+        document.getElementById('render-ao').addEventListener('change', (e) => {
+            renderingEngine.renderSettings.ambientOcclusion = e.target.checked;
+            renderingEngine.init();
+        });
+
+        document.getElementById('render-aa').addEventListener('change', (e) => {
+            renderingEngine.renderSettings.antiAliasing = e.target.checked;
+            renderingEngine.init();
+        });
+
+        document.getElementById('render-autoQuality').addEventListener('change', (e) => {
+            if (e.target.checked) {
+                renderingEngine.enableAutoQualitySwitching();
+            } else {
+                // Remove event listeners
+                renderingEngine.viewer.controls.removeEventListener('start', () => {});
+                renderingEngine.viewer.controls.removeEventListener('end', () => {});
+            }
+        });
+
+        document.getElementById('render-timeOfDay').addEventListener('input', (e) => {
+            const hour = parseFloat(e.target.value);
+            const hours = Math.floor(hour);
+            const minutes = Math.round((hour % 1) * 60);
+            document.getElementById('timeOfDayValue').textContent = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+            renderingEngine.setTimeOfDay(hour);
+        });
+
+        document.getElementById('render-exposure').addEventListener('input', (e) => {
+            const exposure = parseFloat(e.target.value);
+            document.getElementById('exposureValue').textContent = `${exposure.toFixed(1)}x`;
+            renderingEngine.viewer.renderer.toneMappingExposure = exposure;
+        });
+
         // Tab switching
         document.querySelectorAll('.tab-btn').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -267,6 +632,880 @@
 
         // Initial statistics update
         updateStatistics();
+        
+        // Trade pack button handlers
+        document.querySelectorAll('#tab-exports button[data-trade]').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                    const button = e.currentTarget;
+                    const tradeCode = button.dataset.trade;
+                    const tradeName = button.textContent.trim();
+                    document.getElementById('statusText').textContent = `⏳ Loading ${tradeName}...`;
+                    
+                    try {
+                        // Call trade work pack generator API with full detailed BOQ
+                        const response = await fetch('/api/generate-trade-report', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                parameters: skyscraper.parameters,
+                                trade: tradeName
+                            })
+                        });
+                        
+                        const result = await response.json();
+                        console.log('✅ Trade Pack Response:', result);
+                        document.getElementById('statusText').textContent = `✅ ${tradeName} report generated successfully`;
+                        
+                        // Open Trade Pack report modal
+                        const existingModal = document.getElementById('tradePackModal');
+                        if (existingModal) existingModal.remove();
+
+                        const modal = document.createElement('div');
+                        modal.id = 'tradePackModal';
+                        modal.className = 'fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center p-8';
+                        modal.innerHTML = `
+                            <div class="bg-white rounded-lg w-full max-w-4xl max-h-[90vh] flex flex-col">
+                                <div class="p-4 border-b flex justify-between items-center">
+                                    <h2 class="text-xl font-bold">📦 ${tradeName}</h2>
+                                    <button id="closeTradeModal" class="bg-gray-200 px-3 py-1 rounded hover:bg-gray-300">✕ Close</button>
+                                </div>
+                                <div class="p-4 overflow-y-auto flex-1">
+                                    <div class="mb-4 pt-2">
+                                        <div class="text-xl font-semibold">Total: $${result.totalCost.toLocaleString()}</div>
+                                        <div class="text-gray-500">${result.items} line items</div>
+                                    </div>
+                                    
+                                    ${result.boq?.lineItems?.length > 0 ? `
+                                    <div class="mt-6">
+                                        <h3 class="font-semibold border-b pb-2 mb-3">Bill Of Quantities</h3>
+                                        <table class="w-full text-sm">
+                                            <thead>
+                                                <tr class="bg-gray-50">
+                                                    <th class="text-left p-2">Item</th>
+                                                    <th class="text-right p-2">Qty</th>
+                                                    <th class="text-right p-2">Unit</th>
+                                                    <th class="text-right p-2">Unit Cost</th>
+                                                    <th class="text-right p-2">Total</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                    ${result.boq.lineItems.map(item => `
+                                                <tr class="border-b">
+                                                    <td class="p-2">${item.description}</td>
+                                                    <td class="text-right p-2 font-medium">${item.quantity.toLocaleString()}</td>
+                                                    <td class="text-right p-2 text-gray-500">${item.unit}</td>
+                                                    <td class="text-right p-2">$${item.unitCost.toLocaleString()}</td>
+                                                    <td class="text-right p-2 font-semibold">$${item.totalCost.toLocaleString()}</td>
+                                                </tr>
+                                                `).join('')}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    ` : ''}
+                                </div>
+                                <div class="p-4 border-t flex justify-end gap-2">
+                                    <button id="exportPdfBtn" class="bg-green-600 text-white px-4 py-1.5 rounded hover:bg-green-700">📥 Export PDF</button>
+                                    <button id="copyReportBtn" class="bg-blue-600 text-white px-4 py-1.5 rounded hover:bg-blue-700">📋 Copy Report</button>
+                                </div>
+                            </div>
+                        `;
+                        document.body.appendChild(modal);
+
+                        document.getElementById('closeTradeModal').addEventListener('click', () => modal.remove());
+                        modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+
+                        // Copy Report button
+                        document.getElementById('copyReportBtn').addEventListener('click', () => {
+                            let reportText = `${tradeName}\n\n`;
+                            reportText += `Total Cost: $${result.totalCost.toLocaleString()}\n`;
+                            reportText += `Items: ${result.items}\n\n`;
+                            reportText += `BILL OF QUANTITIES:\n`;
+                            reportText += `----------------------------------------\n`;
+                            
+                            result.boq.lineItems.forEach(item => {
+                                reportText += `${item.description.padEnd(55)} ${item.quantity.toString().padStart(10)} ${item.unit.padEnd(8)} $${item.unitCost.toLocaleString().padStart(12)} $${item.totalCost.toLocaleString().padStart(15)}\n`;
+                            });
+                            
+                            navigator.clipboard.writeText(reportText).then(() => {
+                                document.getElementById('statusText').textContent = `✅ Report copied to clipboard`;
+                            });
+                        });
+
+                        // Export PDF button
+                        document.getElementById('exportPdfBtn').addEventListener('click', async () => {
+                            document.getElementById('statusText').textContent = `⏳ Generating PDF...`;
+                            
+                            try {
+                                const response = await fetch('/api/export-trade-pdf', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({
+                                        parameters: skyscraper.parameters,
+                                        trade: tradeName,
+                                        data: result
+                                    })
+                                });
+                                
+                                if (response.ok) {
+                                    const blob = await response.blob();
+                                    const url = window.URL.createObjectURL(blob);
+                                    const a = document.createElement('a');
+                                    a.href = url;
+                                     a.download = `${tradeName.replace(/[^a-z0-9]/gi, '_')}_Trade_Pack.pdf`;
+                                    a.click();
+                                    window.URL.revokeObjectURL(url);
+                                    document.getElementById('statusText').textContent = `✅ PDF exported successfully`;
+                                } else {
+                                    throw new Error('Server returned error');
+                                }
+                            } catch (error) {
+                                document.getElementById('statusText').textContent = `ℹ️ PDF export will be available in next update. Report copied to clipboard instead.`;
+                                document.getElementById('copyReportBtn').click();
+                            }
+                        });
+                        
+                    } catch (error) {
+                        console.error('❌ Trade Pack Error:', error);
+                        document.getElementById('statusText').textContent = `❌ Failed to load trade report: ${error.message}`;
+                    }
+                });
+        });
+
+        // Full 2D Floor Plan Viewer Modal
+        document.getElementById('floorPlanBtn').addEventListener('click', () => {
+            // Remove existing modal if present
+            const existing = document.getElementById('floorPlanModal');
+            if (existing) existing.remove();
+
+            // Create modal container
+            const modal = document.createElement('div');
+            modal.id = 'floorPlanModal';
+            modal.className = 'fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center p-8';
+            modal.innerHTML = `
+                <div class="bg-white rounded-lg w-full h-full flex flex-col max-w-7xl">
+                    <div class="p-4 border-b flex justify-between items-center">
+                        <h2 class="text-xl font-bold">📐 Floor Layout Viewer</h2>
+                        <div class="flex gap-3 items-center">
+                            <label class="text-sm">Level:</label>
+                            <select id="floorLevelSelector" class="border rounded px-2 py-1">
+                                ${Array.from({length: skyscraper.parameters.storeys}, (_, i) => `<option value="${i}" ${i === 20 ? 'selected' : ''}>Level ${i}</option>`).join('')}
+                            </select>
+                            <button id="closeFloorModal" class="bg-gray-200 px-3 py-1 rounded hover:bg-gray-300">✕ Close</button>
+                        </div>
+                    </div>
+                    
+                    <div class="flex-1 flex">
+                        <div class="w-56 border-r p-4 space-y-4">
+                            <div class="font-semibold border-b pb-2">Layers</div>
+                            <div>
+                                <label class="flex items-center gap-2 text-sm">
+                                    <input type="checkbox" id="layerStructure" checked onchange="renderFloorPlan()">
+                                    <span>Structure / Columns</span>
+                                </label>
+                                <label class="flex items-center gap-2 text-sm">
+                                    <input type="checkbox" id="layerGrid" checked onchange="renderFloorPlan()">
+                                    <span>Grid Lines</span>
+                                </label>
+                                <label class="flex items-center gap-2 text-sm">
+                                    <input type="checkbox" id="layerElectrical" onchange="renderFloorPlan()">
+                                    <span>⚡ Electrical</span>
+                                </label>
+                                <label class="flex items-center gap-2 text-sm">
+                                    <input type="checkbox" id="layerPlumbing" onchange="renderFloorPlan()">
+                                    <span>💧 Plumbing</span>
+                                </label>
+                                <label class="flex items-center gap-2 text-sm">
+                                    <input type="checkbox" id="layerMechanical" onchange="renderFloorPlan()">
+                                    <span>❄️ Mechanical</span>
+                                </label>
+                                <label class="flex items-center gap-2 text-sm">
+                                    <input type="checkbox" id="layerFire" onchange="renderFloorPlan()">
+                                    <span>🔥 Fire Services</span>
+                                </label>
+                            </div>
+
+                            <div class="font-semibold border-b pb-2 mt-4">Controls</div>
+                            <div class="flex gap-2">
+                                <button id="zoomIn" class="flex-1 bg-blue-600 text-white py-1 rounded">+ Zoom In</button>
+                                <button id="zoomOut" class="flex-1 bg-blue-600 text-white py-1 rounded">− Zoom Out</button>
+                            </div>
+                            <button id="exportDxfBtn" class="w-full bg-yellow-600 text-white py-1 rounded hover:bg-yellow-700 mt-2">⬇ Export DXF</button>
+                        </div>
+
+                        <div id="floorPlanCanvas" class="flex-1 bg-gray-50 m-4 border"></div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+
+            let currentLevel = 20;
+            let scale = 8;
+
+            window.renderFloorPlan = function renderFloorPlan() {
+                import('../src/modules/FloorPlanGenerator.js').then(({ FloorPlanGenerator }) => {
+                    const generator = new FloorPlanGenerator(skyscraper);
+                    
+                    const activeLayers = [];
+                    if (document.getElementById('layerStructure').checked) activeLayers.push('structural');
+                    if (document.getElementById('layerElectrical').checked) activeLayers.push('electrical');
+                    if (document.getElementById('layerPlumbing').checked) activeLayers.push('plumbing');
+                    if (document.getElementById('layerMechanical').checked) activeLayers.push('mechanical');
+                    if (document.getElementById('layerFire').checked) activeLayers.push('fire');
+                    
+                    const plan = generator.generateFloorPlan(currentLevel, { includeLayers: activeLayers });
+                    const canvas = document.getElementById('floorPlanCanvas');
+                    canvas.innerHTML = '';
+
+                    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                    const canvasWidth = canvas.clientWidth;
+                    const canvasHeight = canvas.clientHeight;
+                    const offsetX = canvasWidth / 2;
+                    const offsetY = canvasHeight / 2;
+                    
+                    svg.setAttribute('width', canvasWidth);
+                    svg.setAttribute('height', canvasHeight);
+                    svg.setAttribute('viewBox', `-${plan.dimensions.width/2*scale} -${plan.dimensions.depth/2*scale} ${plan.dimensions.width*scale} ${plan.dimensions.depth*scale}`);
+                    svg.style.marginLeft = `${-canvasWidth/2}px`;
+                    svg.style.marginTop = `${-canvasHeight/2}px`;
+                    svg.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(0.85)`;
+                    svg.style.imageRendering = 'crisp-edges';
+
+                    // Grid lines
+                    if (document.getElementById('layerGrid').checked) {
+                        plan.grid.xLines.forEach(x => {
+                            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                            line.setAttribute('x1', x * scale);
+                            line.setAttribute('y1', -plan.dimensions.depth/2 * scale);
+                            line.setAttribute('x2', x * scale);
+                            line.setAttribute('y2', plan.dimensions.depth/2 * scale);
+                            line.setAttribute('stroke', '#eee');
+                            line.setAttribute('stroke-width', '0.5');
+                            svg.appendChild(line);
+                        });
+                        plan.grid.yLines.forEach(y => {
+                            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                            line.setAttribute('x1', -plan.dimensions.width/2 * scale);
+                            line.setAttribute('y1', y * scale);
+                            line.setAttribute('x2', plan.dimensions.width/2 * scale);
+                            line.setAttribute('y2', y * scale);
+                            line.setAttribute('stroke', '#eee');
+                            line.setAttribute('stroke-width', '0.5');
+                            svg.appendChild(line);
+                        });
+                    }
+
+                    // Walls
+                    plan.elements.filter(e => e.type === 'WALL').forEach(wall => {
+                        const points = wall.points.map(p => `${p.x * scale},${p.y * scale}`).join(' ');
+                        const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+                        poly.setAttribute('points', points);
+                        poly.setAttribute('fill', 'none');
+                        poly.setAttribute('stroke', wall.layer === 'EXTERIOR' ? '#222' : '#666');
+                        poly.setAttribute('stroke-width', wall.layer === 'EXTERIOR' ? '3' : '1.5');
+                        svg.appendChild(poly);
+                    });
+
+                    // Columns
+                    if (document.getElementById('layerStructure').checked) {
+                        plan.elements.filter(e => e.type === 'COLUMN').forEach(col => {
+                            const c = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                            c.setAttribute('x', (col.x - col.size/2)*scale);
+                            c.setAttribute('y', (col.y - col.size/2)*scale);
+                            c.setAttribute('width', col.size*scale);
+                            c.setAttribute('height', col.size*scale);
+                            c.setAttribute('fill', '#666');
+                            svg.appendChild(c);
+                        });
+                    }
+
+                    // Service Shafts
+                    plan.elements.filter(e => e.type === 'SHAFT').forEach(shaft => {
+                        const c = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                        c.setAttribute('x', (shaft.x - shaft.size/2)*scale);
+                        c.setAttribute('y', (shaft.y - shaft.size/2)*scale);
+                        c.setAttribute('width', shaft.size*scale);
+                        c.setAttribute('height', shaft.size*scale);
+                        c.setAttribute('fill', shaft.purpose === 'MECHANICAL' ? '#10b981' : 
+                                        shaft.purpose === 'ELECTRICAL' ? '#fbbf24' : '#3b82f6');
+                        c.setAttribute('stroke', '#222');
+                        c.setAttribute('stroke-width', '1');
+                        svg.appendChild(c);
+                    });
+
+                    // Beams
+                    if (document.getElementById('layerStructure').checked) {
+                        plan.elements.filter(e => e.type === 'BEAM').forEach(beam => {
+                            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                            line.setAttribute('x1', beam.points[0].x * scale);
+                            line.setAttribute('y1', beam.points[0].y * scale);
+                            line.setAttribute('x2', beam.points[1].x * scale);
+                            line.setAttribute('y2', beam.points[1].y * scale);
+                            line.setAttribute('stroke', '#999');
+                            line.setAttribute('stroke-width', '1');
+                            line.setAttribute('stroke-dasharray', '4,2');
+                            svg.appendChild(line);
+                        });
+                    }
+
+                    // Electrical overlays
+                    if (document.getElementById('layerElectrical').checked) {
+                        plan.elements.filter(e => e.type === 'LIGHT').forEach(light => {
+                            const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                            c.setAttribute('cx', light.x * scale);
+                            c.setAttribute('cy', light.y * scale);
+                            c.setAttribute('r', '4');
+                            c.setAttribute('fill', '#fbbf24');
+                            svg.appendChild(c);
+                        });
+                    }
+
+                    // Plumbing overlays
+                    if (document.getElementById('layerPlumbing').checked) {
+                        plan.elements.filter(e => e.type === 'FLOOR_WASTE').forEach(waste => {
+                            const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                            c.setAttribute('cx', waste.x * scale);
+                            c.setAttribute('cy', waste.y * scale);
+                            c.setAttribute('r', '5');
+                            c.setAttribute('fill', '#3b82f6');
+                            svg.appendChild(c);
+                        });
+                    }
+
+                    // Mechanical overlays
+                    if (document.getElementById('layerMechanical').checked) {
+                        plan.elements.filter(e => e.type === 'DIFFUSER').forEach(diff => {
+                            const c = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                            c.setAttribute('x', (diff.x - diff.size/2)*scale);
+                            c.setAttribute('y', (diff.y - diff.size/2)*scale);
+                            c.setAttribute('width', diff.size*scale);
+                            c.setAttribute('height', diff.size*scale);
+                            c.setAttribute('fill', '#10b981');
+                            svg.appendChild(c);
+                        });
+                    }
+
+                    // Fire overlays
+                    if (document.getElementById('layerFire').checked) {
+                        plan.elements.filter(e => e.type === 'SPRINKLER').forEach(spr => {
+                            const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                            c.setAttribute('cx', spr.x * scale);
+                            c.setAttribute('cy', spr.y * scale);
+                            c.setAttribute('r', '3');
+                            c.setAttribute('fill', '#ef4444');
+                            svg.appendChild(c);
+                        });
+                    }
+
+                    canvas.appendChild(svg);
+                });
+            }
+
+            setTimeout(renderFloorPlan, 100);
+
+            // Auto-refresh floor plan when building model is updated
+            document.getElementById('updateBtn').addEventListener('click', () => {
+                setTimeout(() => {
+                    const openModal = document.getElementById('floorPlanModal');
+                    if (openModal && window.renderFloorPlan) {
+                        renderFloorPlan();
+                    }
+                }, 500);
+            });
+
+            document.getElementById('closeFloorModal').addEventListener('click', () => modal.remove());
+            document.getElementById('floorLevelSelector').addEventListener('change', (e) => { currentLevel = parseInt(e.target.value); renderFloorPlan(); });
+            document.getElementById('zoomIn').addEventListener('click', () => { scale *= 1.2; renderFloorPlan(); });
+            document.getElementById('zoomOut').addEventListener('click', () => { scale /= 1.2; renderFloorPlan(); });
+            document.getElementById('exportDxfBtn').addEventListener('click', async () => {
+                const btn = document.getElementById('exportDxfBtn');
+                btn.textContent = '⏳ Generating…';
+                btn.disabled = true;
+                try {
+                    const res = await fetch('/api/v1/export-dxf', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ params: skyscraper.parameters, type: 'floor', level: currentLevel })
+                    });
+                    if (!res.ok) throw new Error(await res.text());
+                    const dxf = await res.text();
+                    const blob = new Blob([dxf], { type: 'application/dxf' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `floor_plan_level_${currentLevel}.dxf`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                } catch (err) {
+                    alert('DXF export failed: ' + err.message);
+                } finally {
+                    btn.textContent = '⬇ Export DXF';
+                    btn.disabled = false;
+                }
+            });
+
+            modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+        });
+
+        // Amenity Assignment Functionality
+        function populateLevelSelector() {
+            const levelSelect = document.getElementById('amenity-level');
+            levelSelect.innerHTML = '';
+            
+            // Add basement levels (negative)
+            for (let i = -5; i < 0; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = `Basement ${Math.abs(i)} (Level ${i})`;
+                levelSelect.appendChild(option);
+            }
+            
+            // Add ground and upper floors
+            for (let i = 0; i < skyscraper.parameters.storeys; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = `Level ${i} ${i === 0 ? '(Ground)' : ''}`;
+                levelSelect.appendChild(option);
+            }
+        }
+
+        populateLevelSelector();
+
+        // Apply amenity to selected floor
+        document.getElementById('applyAmenityBtn').addEventListener('click', () => {
+            const level = parseInt(document.getElementById('amenity-level').value);
+            const amenityType = document.getElementById('amenity-type').value;
+            
+            if (amenityType === '') {
+                skyscraper.clearFloorAmenity(level);
+                document.getElementById('statusText').textContent = `✅ Reset Level ${level} to default office floor`;
+            } else {
+                skyscraper.setFloorAmenity(level, amenityType);
+                const amenityName = document.getElementById('amenity-type').selectedOptions[0].text;
+                document.getElementById('statusText').textContent = `✅ Assigned ${amenityName} to Level ${level}`;
+            }
+            
+            // Refresh 3D view
+            viewer.dispose();
+            viewer.init(container);
+            updateStatistics();
+        });
+
+        // Reset amenity button
+        document.getElementById('resetAmenityBtn').addEventListener('click', () => {
+            document.getElementById('amenity-type').value = '';
+        });
+
+        // Update level selector when building parameters change
+        document.getElementById('updateBtn').addEventListener('click', () => {
+            setTimeout(populateLevelSelector, 100);
+        });
+
+        // ── Carbon Budget Monitor UI ───────────────────────────────────────
+        import CarbonBudgetMonitor from '../src/modules/CarbonBudgetMonitor.js';
+
+        const carbonMonitor = skyscraper.carbonBudget;
+        carbonMonitor.setBudgetFromPreset('NZ_PATHWAY');
+
+        function updateCarbonBudgetUI() {
+            const status = carbonMonitor.getStatus();
+            if (status.error) return;
+
+            const pct = Math.min(100, status.percentUsed);
+            const bar = document.getElementById('carbon-budget-bar');
+            bar.style.width = pct + '%';
+            bar.className = 'h-3 rounded-full transition-all duration-500 ' +
+                (pct >= 100 ? 'bg-red-500' : pct >= 85 ? 'bg-amber-500' : 'bg-green-500');
+
+            document.getElementById('carbon-budget-status').textContent =
+                `${status.actual.toLocaleString()} / ${status.budget.toLocaleString()} tCO₂e (${status.percentUsed}%) — ${status.status.replace('_', ' ')}`;
+
+            const tip = status.substitutionSuggestions?.[0];
+            document.getElementById('carbon-budget-tip').textContent =
+                tip ? `💡 ${tip.measure}: save ${tip.savingTCO2e} t` : '';
+        }
+
+        document.querySelectorAll('.carbon-preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                try {
+                    carbonMonitor.setBudgetFromPreset(btn.dataset.preset);
+                    document.getElementById('carbon-budget-label').textContent = 'Preset: ' + btn.textContent;
+                    document.getElementById('carbon-budget-input').value = '';
+                    updateCarbonBudgetUI();
+                } catch(e) { console.warn(e); }
+            });
+        });
+
+        document.getElementById('carbon-budget-set').addEventListener('click', () => {
+            const val = parseFloat(document.getElementById('carbon-budget-input').value);
+            if (!isNaN(val) && val > 0) {
+                carbonMonitor.setBudget(val);
+                document.getElementById('carbon-budget-label').textContent = `Custom: ${val.toLocaleString()} tCO₂e`;
+                updateCarbonBudgetUI();
+            }
+        });
+
+        updateCarbonBudgetUI();
+
+        // Refresh carbon budget when building updates
+        document.getElementById('updateBtn').addEventListener('click', () => {
+            setTimeout(updateCarbonBudgetUI, 300);
+        });
+
+        // ── GIS Context Loader UI ─────────────────────────────────────────
+        import GISContextLoader from '../src/modules/GISContextLoader.js';
+        const gisLoader = skyscraper.gisContext;
+
+        document.getElementById('gis-load-btn').addEventListener('click', async () => {
+            const address = document.getElementById('gis-address').value.trim();
+            if (!address) return;
+            const statusEl = document.getElementById('gis-status');
+            const summaryEl = document.getElementById('gis-summary');
+            statusEl.textContent = 'Loading site context...';
+            summaryEl.classList.add('hidden');
+            try {
+                const ctx = await gisLoader.loadSiteContext(address);
+                statusEl.textContent = `Loaded: ${ctx.displayName.substring(0, 50)}`;
+                summaryEl.classList.remove('hidden');
+                summaryEl.innerHTML = `
+                    <strong>${ctx.summary.characterDescription}</strong><br>
+                    Nearby buildings: ${ctx.summary.totalNearbyBuildings}<br>
+                    Transit stops: ${ctx.summary.transitStopsNearby}<br>
+                    ${ctx.summary.primaryStreetFrontage.length ? 'Streets: ' + ctx.summary.primaryStreetFrontage.slice(0,3).join(', ') : ''}
+                    ${ctx.summary.tallestNearbyBuilding ? '<br>Tallest nearby: ' + (ctx.summary.tallestNearbyBuilding.estimatedHeight || '?') + 'm' : ''}
+                `;
+            } catch(e) {
+                statusEl.textContent = `Error: ${e.message}`;
+            }
+        });
+
+        // ── Construction Sequence Animator UI ────────────────────────────
+        import ConstructionSequenceAnimator from '../src/modules/ConstructionSequenceAnimator.js';
+        const animator = skyscraper.sequenceAnimator;
+        let animInitialized = false;
+
+        document.getElementById('animateBtn').addEventListener('click', () => {
+            const controls = document.getElementById('anim-controls');
+            const isHidden = controls.classList.contains('hidden');
+            controls.classList.toggle('hidden', !isHidden);
+
+            if (isHidden && !animInitialized) {
+                animator.attach(viewer);
+                animator.generateTimeline();
+                document.getElementById('anim-scrubber').max = animator.totalWeeks;
+                document.getElementById('anim-week-label').textContent = `Week 0 of ${animator.totalWeeks}`;
+                animator.onTick((week, total) => {
+                    document.getElementById('anim-scrubber').value = week;
+                    document.getElementById('anim-week-label').textContent = `Week ${week} of ${total}`;
+                    const s = animator.getStatus();
+                    document.getElementById('anim-status').textContent =
+                        `Structure: floor ${s.structureFloor} | Facade: floor ${s.facadeFloor} | ${s.percentComplete}% complete`;
+                });
+                animInitialized = true;
+            }
+
+            if (!isHidden) {
+                animator.pause();
+                animator.restoreNormal();
+            }
+        });
+
+        document.getElementById('anim-play').addEventListener('click', () => animator.play());
+        document.getElementById('anim-pause').addEventListener('click', () => animator.pause());
+        document.getElementById('anim-reset').addEventListener('click', () => {
+            animator.reset();
+            document.getElementById('anim-scrubber').value = 0;
+            document.getElementById('anim-week-label').textContent = `Week 0 of ${animator.totalWeeks}`;
+            document.getElementById('anim-status').textContent = 'Structure: floor 0 | Facade: floor 0 | 0% complete';
+        });
+        document.getElementById('anim-scrubber').addEventListener('input', (e) => {
+            animator.pause();
+            const week = parseInt(e.target.value);
+            animator.setWeek(week);
+            const s = animator.getStatus();
+            document.getElementById('anim-week-label').textContent = `Week ${week} of ${animator.totalWeeks}`;
+            document.getElementById('anim-status').textContent =
+                `Structure: floor ${s.structureFloor} | Facade: floor ${s.facadeFloor} | ${s.percentComplete}% complete`;
+        });
+        document.getElementById('anim-close').addEventListener('click', () => {
+            animator.pause();
+            animator.restoreNormal();
+            document.getElementById('anim-controls').classList.add('hidden');
+        });
+
+        // ── Tender Pack UI ────────────────────────────────────────────────
+        document.querySelectorAll('.tender-gen-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const tradeCode = btn.dataset.trade;
+                btn.textContent = '⏳ Generating...';
+                try {
+                    const resp = await fetch('/api/v1/generate-tender-html', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            parameters: skyscraper.parameters,
+                            tradeCode,
+                            projectMeta: { name: 'TPT Building Project', address: 'Auckland CBD' }
+                        })
+                    });
+                    if (!resp.ok) throw new Error(await resp.text());
+                    const html = await resp.text();
+                    const blob = new Blob([html], { type: 'text/html' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `tender_${tradeCode}.html`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    document.getElementById('statusText').textContent = `✅ Tender pack downloaded: ${tradeCode}`;
+                } catch(e) {
+                    document.getElementById('statusText').textContent = `❌ Tender generation failed: ${e.message}`;
+                }
+                btn.textContent = btn.textContent.replace('⏳ Generating...', btn.dataset.origText || btn.textContent);
+            });
+            btn.dataset.origText = btn.textContent;
+        });
+
+        // Import tender returns
+        document.getElementById('importTenderReturn').addEventListener('click', () => {
+            document.getElementById('tender-return-loader').click();
+        });
+
+        const _tenderReturns = [];
+        document.getElementById('tender-return-loader').addEventListener('change', async (e) => {
+            import('../src/modules/SubcontractorTenderEngine.js').then(({ default: SubcontractorTenderEngine }) => {
+                const engine = new SubcontractorTenderEngine(skyscraper);
+                const files = Array.from(e.target.files);
+                const reads = files.map(f => new Promise((res, rej) => {
+                    const reader = new FileReader();
+                    reader.onload = ev => {
+                        try { res(engine.parseTenderReturn(ev.target.result)); }
+                        catch(err) { rej(err); }
+                    };
+                    reader.readAsText(f);
+                }));
+                Promise.all(reads).then(parsed => {
+                    _tenderReturns.push(...parsed);
+                    const comparison = engine.compareTenderReturns(_tenderReturns);
+                    const el = document.getElementById('tender-comparison');
+                    el.classList.remove('hidden');
+                    const tbody = comparison.summary.map(s =>
+                        `<tr><td class="pr-2 font-medium">${s.company}</td><td class="text-right">$${s.totalPrice.toLocaleString()}</td><td class="text-right text-gray-500">${s.itemsPriced}/${s.totalItems}</td></tr>`
+                    ).join('');
+                    document.getElementById('tender-comparison-table').innerHTML =
+                        `<table class="w-full"><thead><tr><th class="text-left">Sub</th><th class="text-right">Total</th><th class="text-right">Items</th></tr></thead><tbody>${tbody}</tbody></table>
+                        ${comparison.lowestTender ? '<div class="mt-1 text-green-700 font-medium">Lowest: ' + comparison.lowestTender.company + ' ($' + comparison.lowestTender.totalPrice.toLocaleString() + ')</div>' : ''}`;
+                    document.getElementById('statusText').textContent = `✅ ${parsed.length} tender return(s) imported`;
+                }).catch(err => {
+                    document.getElementById('statusText').textContent = `❌ Could not parse tender return: ${err.message}`;
+                });
+                e.target.value = '';
+            });
+        });
+
+        // ── AI Assistant UI ───────────────────────────────────────────────
+        import AIAssistant from '../src/modules/AIAssistant.js';
+        const aiAssistant = skyscraper.aiAssistant;
+
+        // Floating AI chat button
+        const aiBtn = document.createElement('button');
+        aiBtn.id = 'ai-chat-btn';
+        aiBtn.className = 'fixed bottom-6 right-6 w-14 h-14 rounded-full bg-indigo-600 text-white text-2xl shadow-lg hover:bg-indigo-700 z-40 flex items-center justify-center';
+        aiBtn.textContent = '🤖';
+        aiBtn.title = 'AI Assistant';
+        document.body.appendChild(aiBtn);
+
+        // AI chat panel
+        const aiPanel = document.createElement('div');
+        aiPanel.id = 'ai-chat-panel';
+        aiPanel.className = 'fixed bottom-24 right-6 w-96 bg-white rounded-xl shadow-2xl border z-40 hidden flex-col';
+        aiPanel.style.height = '480px';
+        aiPanel.innerHTML = `
+            <div class="bg-indigo-600 text-white px-4 py-3 rounded-t-xl flex justify-between items-center">
+                <div>
+                    <span class="font-bold">AI Assistant</span>
+                    <span id="ai-provider-badge" class="ml-2 text-xs bg-indigo-800 px-2 py-0.5 rounded">${aiAssistant.activeProvider || 'Not configured'}</span>
+                </div>
+                <div class="flex gap-2">
+                    <select id="ai-mode-select" class="text-xs bg-indigo-700 text-white rounded px-1 py-0.5 border-0">
+                        <option value="chat">General Chat</option>
+                        <option value="brief">Brief Interpreter</option>
+                        <option value="compliance">Compliance Q&A</option>
+                        <option value="report">Report Writer</option>
+                    </select>
+                    <button id="ai-panel-close" class="hover:opacity-70">✕</button>
+                </div>
+            </div>
+            <div id="ai-messages" class="flex-1 overflow-y-auto p-3 space-y-2" style="flex:1; overflow-y:auto; min-height:0"></div>
+            <div class="border-t p-3 flex gap-2">
+                <textarea id="ai-input" class="flex-1 border rounded px-2 py-1 text-sm resize-none" rows="2" placeholder="${aiAssistant.isConfigured ? 'Ask anything about your building...' : 'Configure an API key in AI Settings first'}"></textarea>
+                <button id="ai-send" class="bg-indigo-600 text-white px-3 rounded hover:bg-indigo-700 text-sm">Send</button>
+            </div>
+        `;
+        document.body.appendChild(aiPanel);
+
+        aiBtn.addEventListener('click', () => {
+            aiPanel.style.display = aiPanel.style.display === 'flex' ? 'none' : 'flex';
+            aiPanel.style.flexDirection = 'column';
+        });
+        document.getElementById('ai-panel-close').addEventListener('click', () => { aiPanel.style.display = 'none'; });
+
+        function addAIMessage(role, text) {
+            const el = document.createElement('div');
+            el.className = role === 'user'
+                ? 'bg-indigo-50 rounded-lg px-3 py-2 text-sm self-end ml-8'
+                : 'bg-gray-100 rounded-lg px-3 py-2 text-sm mr-8';
+            el.textContent = text;
+            document.getElementById('ai-messages').appendChild(el);
+            document.getElementById('ai-messages').scrollTop = 99999;
+        }
+
+        document.getElementById('ai-send').addEventListener('click', async () => {
+            if (!aiAssistant.isConfigured) {
+                addAIMessage('ai', 'No API key configured. Click "AI Settings" in the header to add one.');
+                return;
+            }
+            const input = document.getElementById('ai-input');
+            const text = input.value.trim();
+            if (!text) return;
+            input.value = '';
+            addAIMessage('user', text);
+            const thinkEl = document.createElement('div');
+            thinkEl.className = 'bg-gray-100 rounded-lg px-3 py-2 text-sm mr-8 text-gray-400 italic';
+            thinkEl.textContent = 'Thinking...';
+            document.getElementById('ai-messages').appendChild(thinkEl);
+
+            try {
+                const mode = document.getElementById('ai-mode-select').value;
+                let response;
+                if (mode === 'brief') response = JSON.stringify((await aiAssistant.interpretBrief(text)).params, null, 2);
+                else if (mode === 'compliance') response = await aiAssistant.askCompliance(text);
+                else if (mode === 'report') response = await aiAssistant.writeReportNarrative('executive');
+                else response = await aiAssistant.chat(text);
+                thinkEl.remove();
+                addAIMessage('ai', response);
+            } catch(err) {
+                thinkEl.remove();
+                addAIMessage('ai', `Error: ${err.message}`);
+            }
+        });
+
+        document.getElementById('ai-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); document.getElementById('ai-send').click(); }
+        });
+
+        // AI Settings Modal
+        document.getElementById('aiSettingsBtn').addEventListener('click', () => {
+            const existing = document.getElementById('aiSettingsModal');
+            if (existing) { existing.remove(); return; }
+
+            const modal = document.createElement('div');
+            modal.id = 'aiSettingsModal';
+            modal.className = 'fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-8';
+            modal.innerHTML = `
+                <div class="bg-white rounded-xl w-full max-w-lg shadow-2xl">
+                    <div class="bg-indigo-600 text-white px-6 py-4 rounded-t-xl flex justify-between">
+                        <h2 class="font-bold text-lg">AI Settings</h2>
+                        <button id="closeAiSettings" class="hover:opacity-70">✕</button>
+                    </div>
+                    <div class="p-6 space-y-6">
+                        <p class="text-sm text-gray-500">API keys are stored in your browser (localStorage) only — never sent to the TPT server.</p>
+                        ${['anthropic', 'openrouter', 'xai'].map(p => {
+                            const def = {
+                                anthropic: { label: 'Anthropic (Claude)', placeholder: 'sk-ant-api03-...' },
+                                openrouter: { label: 'OpenRouter', placeholder: 'sk-or-...' },
+                                xai: { label: 'xAI / Grok', placeholder: 'xai-...' }
+                            }[p];
+                            return `
+                            <div>
+                                <label class="block text-sm font-medium mb-1">${def.label}</label>
+                                <div class="flex gap-2">
+                                    <input type="password" id="ai-key-${p}" class="flex-1 border rounded px-3 py-2 text-sm" placeholder="${def.placeholder}">
+                                    <button class="ai-save-key-btn bg-indigo-600 text-white px-3 rounded text-sm hover:bg-indigo-700" data-provider="${p}">Save</button>
+                                    <button class="ai-test-btn bg-gray-200 text-gray-700 px-3 rounded text-sm hover:bg-gray-300" data-provider="${p}">Test</button>
+                                </div>
+                                <div id="ai-key-status-${p}" class="text-xs mt-1 text-gray-400"></div>
+                            </div>`;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+
+            document.getElementById('closeAiSettings').addEventListener('click', () => modal.remove());
+            modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+
+            modal.querySelectorAll('.ai-save-key-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const provider = btn.dataset.provider;
+                    const key = document.getElementById(`ai-key-${provider}`).value.trim();
+                    if (key) {
+                        aiAssistant.saveConfig(provider, key);
+                        document.getElementById(`ai-key-status-${provider}`).textContent = '✅ Saved';
+                        document.getElementById('ai-provider-badge').textContent = aiAssistant.activeProvider || 'Not configured';
+                    }
+                });
+            });
+
+            modal.querySelectorAll('.ai-test-btn').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const provider = btn.dataset.provider;
+                    const statusEl = document.getElementById(`ai-key-status-${provider}`);
+                    statusEl.textContent = 'Testing...';
+                    const result = await aiAssistant.testConnection(provider);
+                    statusEl.textContent = result.ok ? '✅ Connected successfully' : `❌ ${result.error}`;
+                });
+            });
+        });
+
+        // Real Building Presets Database
+        const buildingPresets = {
+            burj_khalifa: { storeys: 163, buildingWidth: 65, buildingDepth: 65, typicalFloorHeight: 5.0, coreRatio: 0.38, region: 'AE' },
+            one_wtc: { storeys: 104, buildingWidth: 61, buildingDepth: 61, typicalFloorHeight: 3.9, coreRatio: 0.27, region: 'US' },
+            shanghai_tower: { storeys: 128, buildingWidth: 59, buildingDepth: 59, typicalFloorHeight: 4.5, coreRatio: 0.32, region: 'CN' },
+            empire_state: { storeys: 102, buildingWidth: 57, buildingDepth: 77, typicalFloorHeight: 3.7, coreRatio: 0.25, region: 'US' },
+            petronas: { storeys: 88, buildingWidth: 47, buildingDepth: 47, typicalFloorHeight: 4.1, coreRatio: 0.31, region: 'MY' },
+            taipei_101: { storeys: 101, buildingWidth: 56, buildingDepth: 56, typicalFloorHeight: 4.2, coreRatio: 0.30, region: 'TW' },
+            willis_tower: { storeys: 108, buildingWidth: 69, buildingDepth: 69, typicalFloorHeight: 3.9, coreRatio: 0.23, region: 'US' },
+            shard: { storeys: 72, buildingWidth: 26, buildingDepth: 36, typicalFloorHeight: 4.5, coreRatio: 0.29, region: 'UK' },
+            lotte_world: { storeys: 123, buildingWidth: 43, buildingDepth: 43, typicalFloorHeight: 4.3, coreRatio: 0.32, region: 'KR' },
+            salesforce: { storeys: 61, buildingWidth: 42, buildingDepth: 42, typicalFloorHeight: 4.2, coreRatio: 0.26, region: 'US' },
+            sky_tower: { storeys: 55, buildingWidth: 22, buildingDepth: 22, typicalFloorHeight: 5.9, coreRatio: 0.70, region: 'NZ' },
+            q1: { storeys: 78, buildingWidth: 23, buildingDepth: 32, typicalFloorHeight: 4.0, coreRatio: 0.28, region: 'AU' }
+        };
+
+        // Load Preset Building Handler
+        document.getElementById('loadPresetBtn').addEventListener('click', () => {
+            const presetId = document.getElementById('building-preset').value;
+            
+            if (!presetId || !buildingPresets[presetId]) {
+                document.getElementById('statusText').textContent = '⚠️ Please select a building preset first';
+                return;
+            }
+
+            const preset = buildingPresets[presetId];
+            const presetName = document.getElementById('building-preset').selectedOptions[0].text;
+
+            // Update form fields
+            document.getElementById('param-storeys').value = preset.storeys;
+            document.getElementById('param-width').value = preset.buildingWidth;
+            document.getElementById('param-depth').value = preset.buildingDepth;
+            document.getElementById('param-floorHeight').value = preset.typicalFloorHeight;
+            document.getElementById('param-coreRatio').value = preset.coreRatio;
+            document.getElementById('coreRatioValue').textContent = `${Math.round(preset.coreRatio * 100)}%`;
+            document.getElementById('param-region').value = preset.region;
+
+            // Apply parameters
+            skyscraper.updateParameters(preset);
+            saveParamsToStorage(preset);
+
+            // Refresh 3D view in-place
+            viewer.update();
+            updateStatistics();
+            populateLevelSelector();
+
+            document.getElementById('statusText').textContent = `✅ Loaded preset: ${presetName}`;
+        });
+
     </script>
 </body>
 </html>

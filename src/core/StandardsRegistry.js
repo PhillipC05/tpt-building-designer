@@ -112,6 +112,111 @@ export class StandardsRegistry {
                 liveLoad: 3.0,
                 snowLoad: 0.0,
                 temperatureRange: [22, 35]
+            },
+            'CN': {
+                name: 'China',
+                standards: {
+                    structural: 'GB 50010-2010',
+                    wind: 'GB 50009-2012',
+                    seismic: 'GB 50011-2010',
+                    facade: 'GB 50210',
+                    fire: 'GB 50016-2014',
+                    accessibility: 'GB 50763-2012',
+                    energy: 'GB 50189-2015'
+                },
+                windLoadFactor: 1.3,
+                seismicZoneFactor: 0.35,
+                liveLoad: 2.0,
+                snowLoad: 0.5,
+                temperatureRange: [-30, 40]
+            },
+            'IN': {
+                name: 'India',
+                standards: {
+                    structural: 'IS 456:2000',
+                    wind: 'IS 875 Part 3',
+                    seismic: 'IS 1893 Part 1',
+                    facade: 'IS 16700',
+                    fire: 'IS 16413',
+                    accessibility: 'IS 15593',
+                    energy: 'ECBC 2017'
+                },
+                windLoadFactor: 1.4,
+                seismicZoneFactor: 0.4,
+                liveLoad: 4.0,
+                snowLoad: 0.3,
+                temperatureRange: [0, 45]
+            },
+            'ZA': {
+                name: 'South Africa',
+                standards: {
+                    structural: 'SANS 10100',
+                    wind: 'SANS 10160-3',
+                    seismic: 'SANS 10160-4',
+                    facade: 'SANS 204',
+                    fire: 'SANS 10400',
+                    accessibility: 'SANS 10400-S',
+                    energy: 'SANS 204'
+                },
+                windLoadFactor: 1.2,
+                seismicZoneFactor: 0.15,
+                liveLoad: 3.0,
+                snowLoad: 0.1,
+                temperatureRange: [0, 40]
+            },
+            'KE': {
+                name: 'Kenya',
+                standards: {
+                    structural: 'BS 8110',
+                    wind: 'CP 3: Chapter V',
+                    seismic: 'No Standard',
+                    facade: 'Generic',
+                    fire: 'BS 9999',
+                    accessibility: 'Kenya Access Act 2010',
+                    energy: 'Generic'
+                },
+                windLoadFactor: 1.4,
+                seismicZoneFactor: 0.1,
+                liveLoad: 3.5,
+                snowLoad: 0.0,
+                temperatureRange: [10, 35],
+                developingMarket: true
+            },
+            'NG': {
+                name: 'Nigeria',
+                standards: {
+                    structural: 'BS 8110',
+                    wind: 'NIS 103',
+                    seismic: 'No Standard',
+                    facade: 'Generic',
+                    fire: 'NFPA 101',
+                    accessibility: 'Generic',
+                    energy: 'Generic'
+                },
+                windLoadFactor: 1.2,
+                seismicZoneFactor: 0.05,
+                liveLoad: 3.0,
+                snowLoad: 0.0,
+                temperatureRange: [15, 38],
+                developingMarket: true
+            },
+            'ID': {
+                name: 'Indonesia',
+                standards: {
+                    structural: 'SNI 03-1726',
+                    wind: 'SNI 03-1732',
+                    seismic: 'SNI 1726-2019',
+                    facade: 'Generic',
+                    fire: 'SNI 03-1741',
+                    accessibility: 'Generic',
+                    energy: 'SNI 03-6462'
+                },
+                windLoadFactor: 1.3,
+                seismicZoneFactor: 0.5,
+                liveLoad: 3.0,
+                snowLoad: 0.0,
+                temperatureRange: [20, 35],
+                developingMarket: true
             }
         };
     }
@@ -160,6 +265,41 @@ export class StandardsRegistry {
             code,
             name: region.name
         }));
+    }
+
+    isDevelopingMarket() {
+        return this.standards[this.currentRegion].developingMarket === true;
+    }
+
+    getCostAdjustmentFactor() {
+        if (this.isDevelopingMarket()) {
+            return 0.65;
+        }
+        return 1.0;
+    }
+
+    getLabourProductivityFactor() {
+        if (this.isDevelopingMarket()) {
+            return 0.6;
+        }
+        return 1.0;
+    }
+
+    getMaterialAvailabilityFactor() {
+        if (this.isDevelopingMarket()) {
+            return 0.8;
+        }
+        return 1.0;
+    }
+
+    getSupportedCities() {
+        return [
+            'Auckland', 'Sydney', 'Melbourne', 'Singapore', 'Hong Kong',
+            'Tokyo', 'Shanghai', 'Beijing', 'Mumbai', 'Delhi',
+            'London', 'Paris', 'Berlin', 'New York', 'Chicago',
+            'Los Angeles', 'Dubai', 'Johannesburg', 'Nairobi', 'Lagos',
+            'Jakarta', 'Bangkok', 'Kuala Lumpur', 'Seoul', 'Moscow'
+        ];
     }
 }
 

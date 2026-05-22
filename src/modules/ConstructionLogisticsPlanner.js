@@ -28,8 +28,8 @@ class ConstructionLogisticsPlanner {
   }
 
   optimiseSiteLayout() {
-    const siteArea = this.building.siteArea;
-    const footprintArea = this.building.footprintArea;
+    const siteArea = this.building.parameters.buildingWidth * this.building.parameters.buildingDepth * 4;
+    const footprintArea = this.building.parameters.buildingWidth * this.building.parameters.buildingDepth;
     const availableArea = siteArea - footprintArea;
 
     return {
@@ -47,15 +47,18 @@ class ConstructionLogisticsPlanner {
 
   generateDeliverySchedule() {
     const schedule = [];
-    const totalFloors = this.building.floorCount;
+    const totalFloors = this.building.parameters.storeys;
     const cycleDays = 5;
+    const structural = this.building.structural?.getStructuralReport?.();
+    const reinforcementTonnage = structural?.materials?.totalReinforcement || 0;
+    const concreteVolume = structural?.materials?.totalConcrete || 0;
 
     for (let floor = 0; floor < totalFloors; floor++) {
       const startDay = floor * cycleDays;
-      
+
       schedule.push({ item: 'Formwork', floor: floor + 1, day: startDay, quantity: `${this.building.floorArea} m²` });
-      schedule.push({ item: 'Reinforcement', floor: floor + 1, day: startDay + 1, quantity: `${(this.building.reinforcementTonnage / totalFloors).toFixed(1)} tonne` });
-      schedule.push({ item: 'Concrete', floor: floor + 1, day: startDay + 2, quantity: `${(this.building.structuralConcreteVolume / totalFloors).toFixed(1)} m³` });
+      schedule.push({ item: 'Reinforcement', floor: floor + 1, day: startDay + 1, quantity: `${(reinforcementTonnage / totalFloors).toFixed(1)} tonne` });
+      schedule.push({ item: 'Concrete', floor: floor + 1, day: startDay + 2, quantity: `${(concreteVolume / totalFloors).toFixed(1)} m³` });
       schedule.push({ item: 'Facade Panels', floor: floor + 1, day: startDay + 10, quantity: `${(this.building.facadeArea / totalFloors).toFixed(1)} m²` });
       schedule.push({ item: 'MEP Materials', floor: floor + 1, day: startDay + 14, quantity: 'Full floor package' });
     }
@@ -64,29 +67,32 @@ class ConstructionLogisticsPlanner {
   }
 
   calculateEquipmentPositions() {
+    const width = this.building.parameters.buildingWidth;
+    const depth = this.building.parameters.buildingDepth;
+    const floorCount = this.building.parameters.storeys;
     return {
       towerCranes: [
         {
           id: 'TC-01',
-          position: { x: this.building.buildingWidth / 4, y: this.building.buildingDepth / 2 },
+          position: { x: width / 4, y: depth / 2 },
           reach: 55,
           capacityAtTip: 1.8,
-          serviceFloors: `1 - ${Math.ceil(this.building.floorCount / 2)}`,
+          serviceFloors: `1 - ${Math.ceil(floorCount / 2)}`,
           height: this.building.totalHeight * 0.6
         },
         {
           id: 'TC-02',
-          position: { x: this.building.buildingWidth * 0.75, y: this.building.buildingDepth / 2 },
+          position: { x: width * 0.75, y: depth / 2 },
           reach: 55,
           capacityAtTip: 1.8,
-          serviceFloors: `${Math.ceil(this.building.floorCount / 2) + 1} - ${this.building.floorCount}`,
+          serviceFloors: `${Math.ceil(floorCount / 2) + 1} - ${floorCount}`,
           height: this.building.totalHeight + 15
         }
       ],
       passengerHoists: [
-        { id: 'HOIST-01', capacity: 18, speed: '1.6 m/s', floors: this.building.floorCount },
-        { id: 'HOIST-02', capacity: 18, speed: '1.6 m/s', floors: this.building.floorCount },
-        { id: 'HOIST-03', capacity: 12, speed: '1.0 m/s', floors: this.building.floorCount }
+        { id: 'HOIST-01', capacity: 18, speed: '1.6 m/s', floors: floorCount },
+        { id: 'HOIST-02', capacity: 18, speed: '1.6 m/s', floors: floorCount },
+        { id: 'HOIST-03', capacity: 12, speed: '1.0 m/s', floors: floorCount }
       ],
       materialHoists: [
         { id: 'MATERIAL-01', capacity: 2000, speed: '0.8 m/s' },
@@ -129,7 +135,7 @@ class ConstructionLogisticsPlanner {
   }
 
   calculateSiteUtilisation() {
-    const totalArea = this.building.siteArea;
+    const totalArea = this.building.floorArea * 4;
     const usedArea = Object.values(this.optimiseSiteLayout()).reduce((sum, zone) => sum + zone.area, 0);
     
     return {
@@ -142,7 +148,7 @@ class ConstructionLogisticsPlanner {
   }
 
   calculateWorkerRequirements() {
-    const totalFloors = this.building.floorCount;
+    const totalFloors = this.building.parameters.storeys;
     const peakWorkers = 220 + (totalFloors * 8);
     
     return {
@@ -156,11 +162,12 @@ class ConstructionLogisticsPlanner {
   }
 
   planWasteRemoval() {
-    const totalWaste = this.building.totalFloorArea * 0.12;
-    
+    const totalWaste = this.building.grossFloorArea * 0.12;
+    const totalFloors = this.building.parameters.storeys;
+
     return {
       totalConstructionWaste: Math.round(totalWaste),
-      wastePerFloor: Math.round(totalWaste / this.building.floorCount),
+      wastePerFloor: Math.round(totalWaste / totalFloors),
       skipTypes: [
         { type: 'General Waste', capacity: 9, frequency: '3 per week' },
         { type: 'Timber', capacity: 9, frequency: '2 per week' },

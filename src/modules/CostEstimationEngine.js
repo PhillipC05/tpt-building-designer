@@ -51,8 +51,10 @@ class CostEstimationEngine {
   }
 
   generateFullEstimate() {
+    const summary = this.calculateTotalCost();
+    
     return {
-      summary: this.calculateTotalCost(),
+      summary,
       breakdown: {
         substructure: this.estimateSubstructure(),
         superstructure: this.estimateSuperstructure(),
@@ -61,8 +63,8 @@ class CostEstimationEngine {
         services: this.estimateServices(),
         externalWorks: this.estimateExternalWorks()
       },
-      preliminaries: this.calculatePreliminaries(),
-      contingencies: this.calculateContingencies(),
+      preliminaries: this.calculatePreliminaries(summary.constructionCost),
+      contingencies: this.calculateContingencies(summary.constructionCost),
       benchmarks: this.getCostBenchmarks(),
       riskAnalysis: this.performRiskAnalysis(),
       cashFlow: this.generateCashFlowProjection()
@@ -76,11 +78,12 @@ class CostEstimationEngine {
     const fitout = this.estimateFitout();
     const services = this.estimateServices();
     const external = this.estimateExternalWorks();
-    const preliminaries = this.calculatePreliminaries();
-    const contingencies = this.calculateContingencies();
 
     const constructionCost = substructure.total + superstructure.total + 
       facade.total + fitout.total + services.total + external.total;
+    
+    const preliminaries = this.calculatePreliminaries(constructionCost);
+    const contingencies = this.calculateContingencies(constructionCost);
     
     const totalCost = constructionCost + preliminaries + contingencies.total;
 
@@ -89,12 +92,12 @@ class CostEstimationEngine {
       preliminaries,
       contingencies: contingencies.total,
       totalProjectCost: totalCost,
-      costPerSqm: totalCost / this.building.totalFloorArea,
-      totalFloorArea: this.building.totalFloorArea,
+      costPerSqm: totalCost / this.building.grossFloorArea,
+      totalFloorArea: this.building.grossFloorArea,
       unitRates: {
-        structure: (superstructure.total / this.building.totalFloorArea).toFixed(2),
-        facade: (facade.total / this.building.totalFloorArea).toFixed(2),
-        services: (services.total / this.building.totalFloorArea).toFixed(2)
+        structure: (superstructure.total / this.building.grossFloorArea).toFixed(2),
+        facade: (facade.total / this.building.grossFloorArea).toFixed(2),
+        services: (services.total / this.building.grossFloorArea).toFixed(2)
       }
     };
   }
@@ -102,10 +105,12 @@ class CostEstimationEngine {
   estimateSubstructure() {
     const items = [];
     let total = 0;
+    const footprintArea = this.building.parameters.buildingWidth * this.building.parameters.buildingDepth;
+    const foundationVolume = footprintArea * 2.5;
 
-    items.push({ description: 'Foundations', quantity: this.building.foundationVolume, unit: 'm³', rate: this.materialRates.concrete * 1.5, amount: this.building.foundationVolume * this.materialRates.concrete * 1.5 });
-    items.push({ description: 'Ground Slab', quantity: this.building.footprintArea, unit: 'm²', rate: 195, amount: this.building.footprintArea * 195 });
-    items.push({ description: 'Basement Walls', quantity: this.building.basementWallArea || 0, unit: 'm²', rate: 480, amount: (this.building.basementWallArea || 0) * 480 });
+    items.push({ description: 'Foundations', quantity: foundationVolume, unit: 'm³', rate: this.materialRates.concrete * 1.5, amount: foundationVolume * this.materialRates.concrete * 1.5 });
+    items.push({ description: 'Ground Slab', quantity: footprintArea, unit: 'm²', rate: 195, amount: footprintArea * 195 });
+    items.push({ description: 'Basement Walls', quantity: 0, unit: 'm²', rate: 480, amount: 0 });
     
     items.forEach(item => total += item.amount);
 
@@ -115,11 +120,14 @@ class CostEstimationEngine {
   estimateSuperstructure() {
     const items = [];
     let total = 0;
+    
+    // Lazy access - structural module is always attached when this method is called
+    const structuralReport = this.building.structural.getStructuralReport();
 
-    items.push({ description: 'Structural Concrete', quantity: this.building.structuralConcreteVolume, unit: 'm³', rate: this.materialRates.concrete * 2.2, amount: this.building.structuralConcreteVolume * this.materialRates.concrete * 2.2 });
-    items.push({ description: 'Reinforcement Steel', quantity: this.building.reinforcementTonnage, unit: 'tonne', rate: this.materialRates.reinforcement * 1.3, amount: this.building.reinforcementTonnage * this.materialRates.reinforcement * 1.3 });
-    items.push({ description: 'Floor Slabs', quantity: this.building.totalFloorArea, unit: 'm²', rate: 165, amount: this.building.totalFloorArea * 165 });
-    items.push({ description: 'Stairs', quantity: this.building.stairCount || 4, unit: 'flight', rate: 12500, amount: (this.building.stairCount || 4) * 12500 });
+    items.push({ description: 'Structural Concrete', quantity: structuralReport.materials.totalConcrete, unit: 'm³', rate: this.materialRates.concrete * 2.2, amount: structuralReport.materials.totalConcrete * this.materialRates.concrete * 2.2 });
+    items.push({ description: 'Reinforcement Steel', quantity: structuralReport.materials.totalReinforcement, unit: 'tonne', rate: this.materialRates.reinforcement * 1.3, amount: structuralReport.materials.totalReinforcement * this.materialRates.reinforcement * 1.3 });
+    items.push({ description: 'Floor Slabs', quantity: this.building.grossFloorArea, unit: 'm²', rate: 165, amount: this.building.grossFloorArea * 165 });
+    items.push({ description: 'Stairs', quantity: 6, unit: 'flight', rate: 12500, amount: 6 * 12500 });
     
     items.forEach(item => total += item.amount);
 
@@ -129,10 +137,13 @@ class CostEstimationEngine {
   estimateFacade() {
     const items = [];
     let total = 0;
+    
+    // Lazy access - facade module is always attached when this method is called
+    const facadeReport = this.building.facade.getFacadeReport();
 
     items.push({ description: 'Curtain Wall System', quantity: this.building.facadeArea, unit: 'm²', rate: this.materialRates.facade, amount: this.building.facadeArea * this.materialRates.facade });
-    items.push({ description: 'Windows & Glazing', quantity: this.building.glazingArea, unit: 'm²', rate: this.materialRates.glazing, amount: this.building.glazingArea * this.materialRates.glazing });
-    items.push({ description: 'Cladding Panels', quantity: this.building.claddingArea, unit: 'm²', rate: this.materialRates.cladding, amount: this.building.claddingArea * this.materialRates.cladding });
+    items.push({ description: 'Windows & Glazing', quantity: facadeReport.quantities.glassArea, unit: 'm²', rate: this.materialRates.glazing, amount: facadeReport.quantities.glassArea * this.materialRates.glazing });
+    items.push({ description: 'Cladding Panels', quantity: this.building.facadeArea * 0.3, unit: 'm²', rate: this.materialRates.cladding, amount: this.building.facadeArea * 0.3 * this.materialRates.cladding });
     
     items.forEach(item => total += item.amount);
 
@@ -143,9 +154,9 @@ class CostEstimationEngine {
     const items = [];
     let total = 0;
 
-    items.push({ description: 'Internal Partitions', quantity: this.building.partitionWallLength * 3, unit: 'm²', rate: this.materialRates.drywall, amount: this.building.partitionWallLength * 3 * this.materialRates.drywall });
-    items.push({ description: 'Floor Finishes', quantity: this.building.totalFloorArea, unit: 'm²', rate: this.materialRates.flooring, amount: this.building.totalFloorArea * this.materialRates.flooring });
-    items.push({ description: 'Ceilings', quantity: this.building.totalFloorArea * 0.85, unit: 'm²', rate: 85, amount: this.building.totalFloorArea * 0.85 * 85 });
+    items.push({ description: 'Internal Partitions', quantity: this.building.grossFloorArea * 1.2, unit: 'm²', rate: this.materialRates.drywall, amount: this.building.grossFloorArea * 1.2 * this.materialRates.drywall });
+    items.push({ description: 'Floor Finishes', quantity: this.building.grossFloorArea, unit: 'm²', rate: this.materialRates.flooring, amount: this.building.grossFloorArea * this.materialRates.flooring });
+    items.push({ description: 'Ceilings', quantity: this.building.grossFloorArea * 0.85, unit: 'm²', rate: 85, amount: this.building.grossFloorArea * 0.85 * 85 });
     items.push({ description: 'Doors', quantity: this.building.totalDoors || 0, unit: 'each', rate: 850, amount: (this.building.totalDoors || 0) * 850 });
     
     items.forEach(item => total += item.amount);
@@ -157,10 +168,10 @@ class CostEstimationEngine {
     const items = [];
     let total = 0;
 
-    items.push({ description: 'Electrical Installation', quantity: this.building.totalFloorArea, unit: 'm²', rate: this.materialRates.electrical, amount: this.building.totalFloorArea * this.materialRates.electrical });
-    items.push({ description: 'Plumbing & Drainage', quantity: this.building.totalFloorArea, unit: 'm²', rate: this.materialRates.plumbing, amount: this.building.totalFloorArea * this.materialRates.plumbing });
-    items.push({ description: 'HVAC System', quantity: this.building.totalFloorArea, unit: 'm²', rate: this.materialRates.hvac, amount: this.building.totalFloorArea * this.materialRates.hvac });
-    items.push({ description: 'Fire Protection', quantity: this.building.totalFloorArea, unit: 'm²', rate: this.materialRates.fireServices, amount: this.building.totalFloorArea * this.materialRates.fireServices });
+    items.push({ description: 'Electrical Installation', quantity: this.building.grossFloorArea, unit: 'm²', rate: this.materialRates.electrical, amount: this.building.grossFloorArea * this.materialRates.electrical });
+    items.push({ description: 'Plumbing & Drainage', quantity: this.building.grossFloorArea, unit: 'm²', rate: this.materialRates.plumbing, amount: this.building.grossFloorArea * this.materialRates.plumbing });
+    items.push({ description: 'HVAC System', quantity: this.building.grossFloorArea, unit: 'm²', rate: this.materialRates.hvac, amount: this.building.grossFloorArea * this.materialRates.hvac });
+    items.push({ description: 'Fire Protection', quantity: this.building.grossFloorArea, unit: 'm²', rate: this.materialRates.fireServices, amount: this.building.grossFloorArea * this.materialRates.fireServices });
     items.push({ description: 'Vertical Transport', quantity: this.building.liftCount || 6, unit: 'lift', rate: this.materialRates.lifts, amount: (this.building.liftCount || 6) * this.materialRates.lifts });
     
     items.forEach(item => total += item.amount);
@@ -169,31 +180,33 @@ class CostEstimationEngine {
   }
 
   estimateExternalWorks() {
-    const siteArea = this.building.siteArea;
+    const siteArea = this.building.parameters.buildingWidth * this.building.parameters.buildingDepth * 4;
+    const footprintArea = this.building.parameters.buildingWidth * this.building.parameters.buildingDepth;
+    
     return {
       items: [
         { description: 'Site Works & Earthworks', amount: siteArea * 45 },
         { description: 'Paving & Hard Landscaping', amount: siteArea * 0.3 * 220 },
-        { description: 'Drainage & Utilities', amount: this.building.footprintArea * 120 },
+        { description: 'Drainage & Utilities', amount: footprintArea * 120 },
         { description: 'Landscaping', amount: siteArea * 0.4 * 85 }
       ],
-      total: siteArea * 45 + siteArea * 0.3 * 220 + this.building.footprintArea * 120 + siteArea * 0.4 * 85
+      total: siteArea * 45 + siteArea * 0.3 * 220 + footprintArea * 120 + siteArea * 0.4 * 85
     };
   }
 
-  calculatePreliminaries() {
+  calculatePreliminaries(constructionCost) {
     const basePrelim = 0.12;
     const durationWeeks = this.building.constructionDuration || 104;
     
-    return (this.calculateTotalCost().constructionCost * basePrelim) + (durationWeeks * 15000);
+    return (constructionCost * basePrelim) + (durationWeeks * 15000);
   }
 
-  calculateContingencies() {
+  calculateContingencies(constructionCost) {
     const designContingency = 0.05;
     const constructionContingency = 0.03;
     const priceEscalation = 0.04;
     
-    const baseCost = this.calculateTotalCost().constructionCost;
+    const baseCost = constructionCost;
 
     return {
       design: baseCost * designContingency,

@@ -87,6 +87,8 @@ export class FireEngineering {
     }
 
     calculateStructuralFireRating() {
+        const b = this.building;
+        
         this.fireRating = {
             structuralElements: 120,
             coreWalls: 240,
@@ -95,7 +97,20 @@ export class FireEngineering {
             beams: 90,
             fireDoors: 328,
             fireStopping: 'Four hour',
-            compartmentSize: 2000
+            compartmentSize: 2000,
+            stairs: {
+                count: this.egress.exitStairs,
+                fireRating: 240,
+                pressurisation: true,
+                lobbyRating: 120,
+                fireDoorsPerStair: Math.ceil(b.parameters.storeys * 1.2)
+            },
+            passiveFire: {
+                cavityBarriers: Math.round(b.grossFloorArea / 500),
+                penetrationSeals: Math.round(b.grossFloorArea / 80),
+                fireCollars: Math.ceil(b.parameters.storeys * 15),
+                smokeSeals: Math.ceil(b.parameters.storeys * 8)
+            }
         };
     }
 

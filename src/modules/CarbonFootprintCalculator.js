@@ -14,7 +14,7 @@ class CarbonFootprintCalculator {
 
   loadEmissionFactors() {
     return {
-      concrete: 240,
+      concrete: 0.24,
       reinforcement: 2.1,
       structuralSteel: 2.8,
       timber: 0.4,
@@ -59,21 +59,25 @@ class CarbonFootprintCalculator {
       totalEmbodiedCarbon: Math.round(totalEmbodied),
       totalOperationalCarbon50yr: Math.round(operational.total50Year),
       totalLifecycleCarbon: Math.round(total50Year),
-      carbonPerSqm: Math.round(total50Year / this.building.totalFloorArea),
-      embodiedPerSqm: Math.round(totalEmbodied / this.building.totalFloorArea),
-      operationalPerSqmPerYear: Math.round(operational.annualTotal / this.building.totalFloorArea)
+      carbonPerSqm: Math.round(total50Year / this.building.grossFloorArea),
+      embodiedPerSqm: Math.round(totalEmbodied / this.building.grossFloorArea),
+      operationalPerSqmPerYear: Math.round(operational.annualTotal / this.building.grossFloorArea)
     };
   }
 
   calculateEmbodiedCarbon() {
+    const structuralReport = this.building.structural.getStructuralReport();
+    const facadeReport = this.building.facade.getFacadeReport();
+    const footprintArea = this.building.parameters.buildingWidth * this.building.parameters.buildingDepth;
+    
     const materials = [
-      { material: 'Concrete', quantity: this.building.structuralConcreteVolume + this.building.foundationVolume, factor: this.emissionFactors.concrete },
-      { material: 'Reinforcement Steel', quantity: this.building.reinforcementTonnage, factor: this.emissionFactors.reinforcement * 1000 },
-      { material: 'Structural Steel', quantity: this.building.structuralSteelTonnage || 0, factor: this.emissionFactors.structuralSteel * 1000 },
+      { material: 'Concrete', quantity: structuralReport.materials.totalConcrete + (footprintArea * 2.5), factor: this.emissionFactors.concrete },
+      { material: 'Reinforcement Steel', quantity: structuralReport.materials.totalReinforcement, factor: this.emissionFactors.reinforcement * 1000 },
+      { material: 'Structural Steel', quantity: 0, factor: this.emissionFactors.structuralSteel * 1000 },
       { material: 'Aluminium Facade', quantity: this.building.facadeArea * 0.015, factor: this.emissionFactors.aluminium * 1000 },
-      { material: 'Glass Glazing', quantity: this.building.glazingArea * 0.006, factor: this.emissionFactors.glass * 1000 },
-      { material: 'Plasterboard', quantity: this.building.totalFloorArea * 3.5, factor: this.emissionFactors.plasterboard },
-      { material: 'Insulation', quantity: this.building.totalInsulationVolume || 0, factor: this.emissionFactors.insulation }
+      { material: 'Glass Glazing', quantity: facadeReport.quantities.glassArea * 0.006, factor: this.emissionFactors.glass * 1000 },
+      { material: 'Plasterboard', quantity: this.building.grossFloorArea * 3.5, factor: this.emissionFactors.plasterboard },
+      { material: 'Insulation', quantity: this.building.grossFloorArea * 0.12, factor: this.emissionFactors.insulation }
     ];
 
     let total = 0;
@@ -89,14 +93,15 @@ class CarbonFootprintCalculator {
   }
 
   calculateConstructionEmissions() {
-    const durationWeeks = this.building.constructionDuration || 104;
+    const durationWeeks = 104;
+    const structuralReport = this.building.structural.getStructuralReport();
     
     const activities = [
       { activity: 'Crane Operations', quantity: durationWeeks * 50, factor: this.emissionFactors.craneOperation },
-      { activity: 'Material Transport', quantity: this.building.totalMaterialTonnage || 0, factor: this.emissionFactors.transport },
+      { activity: 'Material Transport', quantity: structuralReport.materials.totalReinforcement * 1.2, factor: this.emissionFactors.transport },
       { activity: 'Site Electricity', quantity: durationWeeks * 700, factor: this.emissionFactors.gridElectricity },
       { activity: 'Earthworks Equipment', quantity: durationWeeks * 0.5, factor: 800 },
-      { activity: 'Concrete Delivery', quantity: this.building.structuralConcreteVolume * 0.75, factor: 2.3 }
+      { activity: 'Concrete Delivery', quantity: structuralReport.materials.totalConcrete * 0.75, factor: 2.3 }
     ];
 
     let total = 0;
@@ -109,9 +114,9 @@ class CarbonFootprintCalculator {
   }
 
   calculateOperationalCarbon() {
-    const annualElectricity = this.building.totalFloorArea * 120;
-    const annualHeating = this.building.totalFloorArea * 85;
-    const annualCooling = this.building.totalFloorArea * 95;
+    const annualElectricity = this.building.grossFloorArea * 120;
+    const annualHeating = this.building.grossFloorArea * 85;
+    const annualCooling = this.building.grossFloorArea * 95;
     const lifecycleYears = 50;
 
     return {

@@ -14,3 +14,4 @@ output/*.png
 output/*.svg
 *.tmp
 *.bak
+TODO.md

@@ -2,17 +2,35 @@
   "name": "tpt-skyscraper-designer",
   "version": "0.1.0",
   "description": "End-to-end skyscraper design system from aesthetics to tradie work packs",
+  "license": "MIT",
+  "repository": "https://github.com/tpt/building-designer",
   "type": "module",
   "scripts": {
+    "start": "node src/index.js",
     "dev": "node src/index.js",
-    "generate": "node src/generate.js"
+    "generate": "node src/generate.js",
+    "web": "node server.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "build:css": "tailwindcss -i ./public/styles.css -o ./public/dist/tailwind.css --minify",
+    "watch:css": "tailwindcss -i ./public/styles.css -o ./public/dist/tailwind.css --watch"
   },
   "dependencies": {
+    "chart.js": "^4.5.1",
+    "cors": "^2.8.6",
+    "dayjs": "^1.11.20",
     "exceljs": "^4.4.0",
+    "express": "^5.2.1",
     "lodash": "^4.17.21",
     "mathjs": "^12.2.1",
     "pdf-lib": "^1.17.1",
     "three": "^0.160.0",
     "uuid": "^9.0.1"
+  },
+  "devDependencies": {
+    "autoprefixer": "^10.5.0",
+    "postcss": "^8.5.10",
+    "tailwindcss": "^4.2.4",
+    "vitest": "^4.1.5"
   }
 }

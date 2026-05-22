@@ -3,6 +3,8 @@
  * Generates discipline specific work packs for each trade contractor
  */
 
+import SubcontractorTenderEngine from '../modules/SubcontractorTenderEngine.js';
+
 export class TradePackGenerator {
     constructor(buildingModel) {
         this.building = buildingModel;
@@ -94,30 +96,77 @@ export class TradePackGenerator {
 
         switch(tradeCode) {
             case 'GROUNDWORKS':
-                quantities.piles = 88;
-                quantities.pileDepth = 35;
-                quantities.raftSlabVolume = (b.parameters.buildingWidth * b.parameters.buildingDepth * 2.5).toFixed(0);
-                quantities.excavationVolume = 12500;
+                quantities.piles = Math.round(b.parameters.buildingWidth / 3) * Math.round(b.parameters.buildingDepth / 3);
+                quantities.pileDepth = Math.max(35, b.totalHeight * 0.15);
+                quantities.raftSlabVolume = Math.round(b.parameters.buildingWidth * b.parameters.buildingDepth * 2.5);
+                quantities.excavationVolume = Math.round(b.parameters.buildingWidth * b.parameters.buildingDepth * 7);
+                quantities.reinforcementTonnes = Math.round(quantities.raftSlabVolume * 120 / 1000);
                 break;
 
             case 'STRUCTURAL':
-                quantities.concreteVolume = (b.grossFloorArea * 0.25).toFixed(0);
-                quantities.reinforcementTonnes = (b.grossFloorArea * 110 / 1000).toFixed(0);
-                quantities.formworkArea = (b.grossFloorArea * 3.2).toFixed(0);
-                quantities.columns = 36;
+                quantities.concreteVolume = Math.round(b.grossFloorArea * 0.25);
+                quantities.reinforcementTonnes = Math.round(b.grossFloorArea * 110 / 1000);
+                quantities.formworkArea = Math.round(b.grossFloorArea * 3.2);
+                quantities.columns = Math.round(b.parameters.buildingWidth / 4.2) * Math.round(b.parameters.buildingDepth / 4.2);
                 quantities.coreWalls = 8;
+                quantities.pourVolume = Math.round(b.parameters.buildingWidth * b.parameters.buildingDepth * 0.4);
+                break;
+
+            case 'STEEL':
+                quantities.steelBeams = b.parameters.storeys * 24;
+                quantities.steelColumns = 16;
+                quantities.totalSteelTonnes = Math.round(b.grossFloorArea * 65 / 1000);
+                quantities.boltCount = quantities.steelBeams * 12;
+                quantities.weldLength = Math.round(b.grossFloorArea * 0.8);
                 break;
 
             case 'FACADE':
-                quantities.totalPanels = Math.round(b.facadeArea / (b.parameters.facadeGridX * b.parameters.facadeGridY));
+                const gridWidth = b.facade?.grid?.moduleWidth || b.parameters.facadeGridX || 4.2;
+                const gridHeight = b.facade?.grid?.moduleHeight || b.parameters.facadeGridY || 3.9;
+                
+                quantities.totalPanels = Math.round(b.facadeArea / (gridWidth * gridHeight));
                 quantities.visionPanels = Math.round(quantities.totalPanels * 0.7);
                 quantities.spandrelPanels = Math.round(quantities.totalPanels * 0.3);
-                quantities.sealantLength = (b.totalHeight * 8 * 4).toFixed(0);
+                quantities.sealantLength = Math.round(b.totalHeight * 8 * 4);
+                quantities.glassArea = Math.round(b.facadeArea * 0.7);
+                quantities.aluminiumWeight = Math.round(quantities.totalPanels * 45);
+                break;
+
+            case 'MECHANICAL':
+                quantities.ductworkArea = Math.round(b.grossFloorArea * 0.35);
+                quantities.insulationArea = Math.round(quantities.ductworkArea * 1.1);
+                quantities.chillerCapacity = Math.round(b.grossFloorArea * 90);
+                quantities.airChangesPerHour = 6;
+                quantities.fanUnits = Math.round(b.parameters.storeys * 1.5);
+                break;
+
+            case 'ELECTRICAL':
+                quantities.cableLength = Math.round(b.grossFloorArea * 45);
+                quantities.switchboards = b.parameters.storeys + 2;
+                quantities.lightingFixtures = Math.round(b.grossFloorArea * 0.12);
+                quantities.powerPoints = Math.round(b.grossFloorArea * 0.08);
+                quantities.emergencyLights = Math.round(b.parameters.storeys * 8);
+                break;
+
+            case 'PLUMBING':
+                quantities.pipeLength = Math.round(b.grossFloorArea * 12);
+                quantities.fixtureCount = Math.round(b.grossFloorArea / 80);
+                quantities.valveCount = Math.round(b.parameters.storeys * 6);
+                quantities.drainageRuns = b.parameters.storeys * 4;
+                quantities.fireSprinklers = Math.round(b.grossFloorArea * 0.08);
+                break;
+
+            case 'FINISHES':
+                quantities.wallArea = Math.round(b.grossFloorArea * 2.4);
+                quantities.ceilingArea = Math.round(b.grossFloorArea * 0.9);
+                quantities.floorArea = Math.round(b.grossFloorArea * 0.85);
+                quantities.doorCount = Math.round(b.parameters.storeys * 12);
+                quantities.joineryUnits = Math.round(b.parameters.storeys * 8);
                 break;
 
             default:
-                quantities.grossFloorArea = b.grossFloorArea.toFixed(0);
-                quantities.buildingHeight = b.totalHeight.toFixed(1);
+                quantities.grossFloorArea = Math.round(b.grossFloorArea);
+                quantities.buildingHeight = Math.round(b.totalHeight * 10) / 10;
                 quantities.storeys = b.parameters.storeys;
         }
 
@@ -184,5 +233,15 @@ export class TradePackGenerator {
             packs[code] = this.generatePack(code);
         });
         return packs;
+    }
+
+    generateTenderHTML(tradeCode, projectMeta = {}) {
+        const engine = new SubcontractorTenderEngine(this.building);
+        return engine.generateTenderHTML(tradeCode, projectMeta);
+    }
+
+    compareTenderReturns(tenderReturnObjects) {
+        const engine = new SubcontractorTenderEngine(this.building);
+        return engine.compareTenderReturns(tenderReturnObjects);
     }
 }

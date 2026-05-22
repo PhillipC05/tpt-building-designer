@@ -65,17 +65,37 @@ export class RenderingEngine {
 
     setQualityLevel(level) {
         const presets = {
-            low: { shadowMap: THREE.BasicShadowMap, ao: false, aa: false },
-            medium: { shadowMap: THREE.PCFShadowMap, ao: true, aa: false },
-            high: { shadowMap: THREE.PCFSoftShadowMap, ao: true, aa: true },
-            ultra: { shadowMap: THREE.VSMShadowMap, ao: true, aa: true }
+            quick: { shadowMap: THREE.BasicShadowMap, ao: false, aa: false, pixelRatio: 0.7 },
+            full: { shadowMap: THREE.PCFSoftShadowMap, ao: true, aa: true, pixelRatio: window.devicePixelRatio }
         };
         
-        const preset = presets[level] || presets.high;
+        const preset = presets[level] || presets.full;
         this.viewer.renderer.shadowMap.type = preset.shadowMap;
+        this.viewer.renderer.setPixelRatio(preset.pixelRatio);
         this.renderSettings.ambientOcclusion = preset.ao;
         this.renderSettings.antiAliasing = preset.aa;
         this.renderSettings.quality = level;
+        
+        // Re-init composer pipeline with new settings
+        this.init();
+    }
+
+    enableAutoQualitySwitching() {
+        // Automatically drop to quick mode while camera is moving
+        let qualityTimeout;
+        
+        this.viewer.controls.addEventListener('start', () => {
+            clearTimeout(qualityTimeout);
+            if (this.renderSettings.quality !== 'quick') {
+                this.setQualityLevel('quick');
+            }
+        });
+        
+        this.viewer.controls.addEventListener('end', () => {
+            qualityTimeout = setTimeout(() => {
+                this.setQualityLevel('full');
+            }, 300);
+        });
     }
 
     renderStaticImage(width, height, format = 'image/png') {

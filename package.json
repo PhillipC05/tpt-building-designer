@@ -6,14 +6,13 @@
   "repository": "https://github.com/tpt/building-designer",
   "type": "module",
   "scripts": {
-    "start": "node src/index.js",
-    "dev": "node src/index.js",
-    "generate": "node src/generate.js",
+    "start": "node src/cli.js",
     "web": "node server.js",
     "test": "vitest run",
     "test:watch": "vitest",
     "build:css": "tailwindcss -i ./public/styles.css -o ./public/dist/tailwind.css --minify",
-    "watch:css": "tailwindcss -i ./public/styles.css -o ./public/dist/tailwind.css --watch"
+    "watch:css": "tailwindcss -i ./public/styles.css -o ./public/dist/tailwind.css --watch",
+    "test:e2e": "node tests/e2e/gui-smoke.mjs"
   },
   "dependencies": {
     "chart.js": "^4.5.1",
@@ -28,7 +27,10 @@
     "uuid": "^9.0.1"
   },
   "devDependencies": {
+    "@tailwindcss/cli": "^4.2.4",
+    "@tailwindcss/postcss": "^4.2.4",
     "autoprefixer": "^10.5.0",
+    "playwright-core": "^1.65.2",
     "postcss": "^8.5.10",
     "tailwindcss": "^4.2.4",
     "vitest": "^4.1.5"

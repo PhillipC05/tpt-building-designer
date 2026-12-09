@@ -12,7 +12,10 @@
     "test:watch": "vitest",
     "build:css": "tailwindcss -i ./public/styles.css -o ./public/dist/tailwind.css --minify",
     "watch:css": "tailwindcss -i ./public/styles.css -o ./public/dist/tailwind.css --watch",
-    "test:e2e": "node tests/e2e/gui-smoke.mjs"
+    "pretest:e2e": "npm run build:css",
+    "test:e2e": "node tests/e2e/gui-smoke.mjs",
+    "lint": "eslint .",
+    "prepare": "husky"
   },
   "dependencies": {
     "chart.js": "^4.5.1",
@@ -27,9 +30,13 @@
     "uuid": "^9.0.1"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@tailwindcss/cli": "^4.2.4",
     "@tailwindcss/postcss": "^4.2.4",
     "autoprefixer": "^10.5.0",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
+    "husky": "^9.1.7",
     "playwright-core": "^1.65.2",
     "postcss": "^8.5.10",
     "tailwindcss": "^4.2.4",

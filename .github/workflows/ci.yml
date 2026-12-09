@@ -1,0 +1,107 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-and-api:
+    name: Unit tests, CLI and API smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Unit tests
+        run: npm test
+
+      - name: CSS build
+        run: npm run build:css
+
+      - name: CLI full report
+        run: npm start
+
+      - name: Start web server
+        run: |
+          node server.js > server.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:3737/api/v1/health && break
+            sleep 1
+          done
+
+      - name: API smoke checks
+        run: |
+          set -euo pipefail
+          B=http://localhost:3737/api/v1
+          J='Content-Type: application/json'
+
+          echo "health"
+          curl -sf $B/health | grep -q '"running"'
+
+          echo "generate (default tower)"
+          curl -sf -X POST $B/generate -H "$J" -d '{"storeys":30}' | grep -q '"success":true'
+
+          echo "trade report returns line items for a trade code"
+          curl -sf -X POST $B/generate-trade-report -H "$J" \
+            -d '{"parameters":{"storeys":30},"trade":"STRUCTURAL"}' | grep -q '"items":[1-9]'
+
+          echo "carbon budget route"
+          curl -sf -X POST $B/carbon-budget -H "$J" \
+            -d '{"parameters":{"storeys":30},"preset":"NZ_PATHWAY"}' | grep -q '"success":true'
+
+          echo "non-numeric parameter is rejected with 400"
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST $B/generate -H "$J" -d '{"storeys":"abc"}')
+          test "$code" = "400"
+
+          echo "malformed tender JSON is rejected with 400"
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST $B/parse-tender-return -H "$J" \
+            -d '{"tenderReturnJSON":"{bad"}')
+          test "$code" = "400"
+
+      - name: Show server log on failure
+        if: failure()
+        run: cat server.log || true
+
+      - name: Upload generated reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-reports
+          path: output/
+          if-no-files-found: ignore
+
+  browser:
+    name: Browser smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium for Playwright
+        run: npx playwright-core install --with-deps chromium
+
+      - name: GUI smoke test
+        env:
+          PW_CHANNEL: ""
+        run: npm run test:e2e

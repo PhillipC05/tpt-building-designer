@@ -196,7 +196,7 @@ out body;`;
     };
   }
 
-  _describeContext(buildings, amenities, streets) {
+  _describeContext(buildings, _amenities, _streets) {
     const highRise = buildings.filter(b => (b.levels || 0) > 10).length;
     const commercial = buildings.filter(b => ['office', 'commercial', 'retail'].includes(b.type)).length;
     const residential = buildings.filter(b => ['residential', 'apartments', 'house'].includes(b.type)).length;

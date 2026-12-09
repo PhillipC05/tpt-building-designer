@@ -9,7 +9,7 @@ export class MEPWiringVisualization {
         // Main distribution board positions
         const dbPositions = this.calculateDistributionBoardPositions(p, floor);
         
-        dbPositions.forEach((db, idx) => {
+        dbPositions.forEach((db, _idx) => {
             plan.elements.push({
                 type: 'DISTRIBUTION_BOARD',
                 layer: 'ELECTRICAL',
@@ -26,7 +26,7 @@ export class MEPWiringVisualization {
         });
     }
 
-    static generateDataCablingLayout(plan, p, floor) {
+    static generateDataCablingLayout(plan, p, _floor) {
         // Main comms rack positions
         plan.elements.push({
             type: 'COMMS_RACK',
@@ -66,7 +66,7 @@ export class MEPWiringVisualization {
         }
     }
 
-    static generateCableTrayRoutes(plan, p, floor) {
+    static generateCableTrayRoutes(plan, p, _floor) {
         // Main vertical risers at core locations
         const riserPositions = [
             { x: -p.buildingWidth/2 + 4, y: -p.buildingDepth/2 + 4 },
@@ -115,7 +115,7 @@ export class MEPWiringVisualization {
         }
     }
 
-    static calculateDistributionBoardPositions(p, floor) {
+    static calculateDistributionBoardPositions(p, _floor) {
         const positions = [];
         const dbPerFloor = Math.max(2, Math.ceil(p.buildingWidth * p.buildingDepth / 1500));
         
@@ -129,7 +129,7 @@ export class MEPWiringVisualization {
         return positions;
     }
 
-    static generateRadialCircuits(plan, db, p) {
+    static generateRadialCircuits(plan, db, _p) {
         // Generate outgoing circuit cables
         const circuitCount = 24;
         const spreadAngle = Math.PI;

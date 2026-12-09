@@ -126,7 +126,7 @@ export default class DXFExporter {
 
   // ─── DXF file builder ─────────────────────────────────────────────────────
 
-  _buildDXF(entities, title) {
+  _buildDXF(entities, _title) {
     const layers = [
       { name: 'STRUCTURE',  color: 7  },  // white/black
       { name: 'CORE',       color: 8  },  // dark grey

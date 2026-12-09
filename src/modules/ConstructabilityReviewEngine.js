@@ -25,7 +25,7 @@ class ConstructabilityReviewEngine {
 
   assessStructuralConstructability() {
     const storeys = this.building.parameters.storeys;
-    const totalConcrete = 26460; // From structural report
+    const _totalConcrete = 26460; // From structural report
     
     return {
       score: storeys < 40 ? 85 : storeys < 70 ? 70 : 55,
@@ -70,7 +70,7 @@ class ConstructabilityReviewEngine {
   }
 
   assessSiteLogistics() {
-    const siteArea = this.building.parameters.buildingWidth * this.building.parameters.buildingDepth * 3;
+    const _siteArea = this.building.parameters.buildingWidth * this.building.parameters.buildingDepth * 3;
     
     return {
       score: 60,

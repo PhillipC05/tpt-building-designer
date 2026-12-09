@@ -250,7 +250,7 @@ class CodeComplianceChecker {
   checkSetbacks() {
     const requiredFront = 6;
     const requiredSides = 3;
-    const requiredRear = 4;
+    const _requiredRear = 4;
 
     // Initialize default setbacks if not present
     if (!this.building.setbacks) {

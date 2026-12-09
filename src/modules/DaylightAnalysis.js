@@ -18,7 +18,7 @@ export class DaylightAnalysis {
     }
 
     calculateDaylightFactors() {
-        const b = this.building;
+        const _b = this.building;
 
         this.daylightFactors = {
             average: 3.8, // percentage

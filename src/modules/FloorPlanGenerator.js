@@ -211,7 +211,7 @@ export class FloorPlanGenerator {
         };
     }
 
-    generateElectricalLayout(p, floor) {
+    generateElectricalLayout(p, _floor) {
         const elements = [];
         const gridSpacing = 3.0;
 
@@ -238,7 +238,7 @@ export class FloorPlanGenerator {
         return elements;
     }
 
-    generatePlumbingLayout(p, floor) {
+    generatePlumbingLayout(p, _floor) {
         const elements = [];
         const gridSpacing = 12.0;
 
@@ -269,7 +269,7 @@ export class FloorPlanGenerator {
         return elements;
     }
 
-    generateMechanicalLayout(p, floor) {
+    generateMechanicalLayout(p, _floor) {
         const elements = [];
 
         // Diffuser grid
@@ -287,7 +287,7 @@ export class FloorPlanGenerator {
         return elements;
     }
 
-    generateStructuralLayout(p, floor) {
+    generateStructuralLayout(p, _floor) {
         const elements = [];
 
         // Primary beams
@@ -306,7 +306,7 @@ export class FloorPlanGenerator {
         return elements;
     }
 
-    generateFireLayout(p, floor) {
+    generateFireLayout(p, _floor) {
         const elements = [];
 
         // Sprinkler grid
@@ -439,7 +439,7 @@ export class FloorPlanGenerator {
         };
     }
 
-    exportToSVG(plan, filename) {
+    exportToSVG(plan, _filename) {
         const scaleFactor = plan.scale / 1000;
         
         let svg = `<?xml version="1.0" encoding="UTF-8"?>

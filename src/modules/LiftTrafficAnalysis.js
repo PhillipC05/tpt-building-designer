@@ -50,8 +50,8 @@ export class LiftTrafficAnalysis {
     }
 
     simulateTraffic() {
-        const b = this.building;
-        const lifts = 10;
+        const _b = this.building;
+        const _lifts = 10;
 
         this.simulation = {
             roundTripTime: 142, // seconds

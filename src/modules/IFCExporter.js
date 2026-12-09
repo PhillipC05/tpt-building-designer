@@ -72,7 +72,7 @@ DATA;
         `);
         
         // Generate each building storey
-        this.building.floors.forEach((floor, index) => {
+        this.building.floors.forEach((floor, _index) => {
             const storeyId = this.addEntity(ifc, 'IFCBUILDINGSTOREY', `
                 #${this.nextId} = IFCBUILDINGSTOREY('${this.createGuid()}', $, 'Level ${floor.level}', '${floor.type} Floor', $, #${this.nextId + 1}, $, $, ${floor.elevation});
             `);
@@ -170,7 +170,7 @@ END-ISO-10303-21;
         return slabId;
     }
 
-    addEntity(ifc, type, definition) {
+    addEntity(ifc, type, _definition) {
         const id = this.nextId;
         this.entities.set(id, type);
         this.nextId++;
@@ -182,7 +182,7 @@ END-ISO-10303-21;
         return uuidv4().toUpperCase().replace(/-/g, '');
     }
 
-    exportToFile(filename) {
+    exportToFile(_filename) {
         const ifcContent = this.generateIFC();
         return ifcContent;
     }

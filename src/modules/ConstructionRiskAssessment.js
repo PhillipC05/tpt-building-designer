@@ -52,7 +52,7 @@ class ConstructionRiskAssessment {
     };
   }
 
-  identifyHazards(storeys, height, gfa) {
+  identifyHazards(storeys, height, _gfa) {
     const hazards = [];
 
     // Working at height hazards

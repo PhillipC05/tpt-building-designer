@@ -24,7 +24,7 @@ class VerticalTransportationOptimiser {
   }
 
   calculateOptimalLiftConfiguration() {
-    const population = this.calculateOccupantPopulation();
+    const _population = this.calculateOccupantPopulation();
     const buildingHeight = this.building.totalHeight;
     
     let liftCount;

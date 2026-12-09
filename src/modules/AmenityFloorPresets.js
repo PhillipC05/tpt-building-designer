@@ -5,7 +5,7 @@
 
 export class AmenityFloorPresets {
 
-    static generateRetailLayout(plan, p, floor) {
+    static generateRetailLayout(plan, p, _floor) {
         // Mall corridor down centre
         const mallWidth = 6.0;
         
@@ -55,7 +55,7 @@ export class AmenityFloorPresets {
         }
     }
 
-    static generateRestaurantLayout(plan, p, floor) {
+    static generateRestaurantLayout(plan, p, _floor) {
         // Dining area 70%
         const kitchenWidth = p.buildingWidth * 0.3;
 
@@ -104,7 +104,7 @@ export class AmenityFloorPresets {
         }
     }
 
-    static generateGymLayout(plan, p, floor) {
+    static generateGymLayout(plan, p, _floor) {
         // Change rooms
         const changeRoomSize = 10.0;
 
@@ -139,7 +139,7 @@ export class AmenityFloorPresets {
         });
     }
 
-    static generatePoolLayout(plan, p, floor) {
+    static generatePoolLayout(plan, p, _floor) {
         // 25m pool
         plan.elements.push({
             type: 'SWIMMING_POOL',
@@ -176,7 +176,7 @@ export class AmenityFloorPresets {
         });
     }
 
-    static generateHelipadLayout(plan, p, floor) {
+    static generateHelipadLayout(plan, _p, _floor) {
         // Clear all other internal elements
         plan.elements = plan.elements.filter(e => e.layer === 'EXTERIOR' || e.layer === 'STRUCTURAL');
 
@@ -204,7 +204,7 @@ export class AmenityFloorPresets {
         plan.elements.push({ type: 'FIRE_POINT', x:  12, y:  12 });
     }
 
-    static generateHotelLayout(plan, p, floor) {
+    static generateHotelLayout(plan, p, _floor) {
         // Double loaded corridor
         const corridorWidth = 2.4;
         const roomDepth = 8.0;
@@ -260,7 +260,7 @@ export class AmenityFloorPresets {
         }
     }
 
-    static generateServiceLayout(plan, p, floor) {
+    static generateServiceLayout(plan, p, _floor) {
         // Goods lift bank
         plan.elements.push({
             type: 'GOODS_LIFT',
@@ -303,7 +303,7 @@ export class AmenityFloorPresets {
         }
     }
 
-    static generateStorageLayout(plan, p, floor) {
+    static generateStorageLayout(plan, p, _floor) {
         // Clear internal walls
         plan.elements = plan.elements.filter(e => e.layer === 'EXTERIOR' || e.layer === 'STRUCTURAL' || e.layer === 'CORE');
 
@@ -323,7 +323,7 @@ export class AmenityFloorPresets {
         }
     }
 
-    static generateVaultLayout(plan, p, floor) {
+    static generateVaultLayout(plan, _p, _floor) {
         // Clear all internal elements
         plan.elements = plan.elements.filter(e => e.layer === 'EXTERIOR' || e.layer === 'STRUCTURAL');
 
@@ -364,7 +364,7 @@ export class AmenityFloorPresets {
         });
     }
 
-    static generateCarParkLayout(plan, p, floor) {
+    static generateCarParkLayout(plan, p, _floor) {
         // Clear internal walls
         plan.elements = plan.elements.filter(e => e.layer === 'EXTERIOR' || e.layer === 'STRUCTURAL');
 
@@ -397,7 +397,7 @@ export class AmenityFloorPresets {
         }
     }
 
-    static generateLobbyLayout(plan, p, floor) {
+    static generateLobbyLayout(plan, p, _floor) {
         // Main lobby clear space
         plan.elements.push({
             type: 'LOBBY',
@@ -437,7 +437,7 @@ export class AmenityFloorPresets {
         });
     }
 
-    static generateEndOfTripLayout(plan, p, floor) {
+    static generateEndOfTripLayout(plan, p, _floor) {
         // Bike parking
         for (let x = -p.buildingWidth/2 + 2; x < 0; x += 2) {
             for (let y = -p.buildingDepth/2 + 2; y < p.buildingDepth/2; y += 1.8) {
@@ -467,7 +467,7 @@ export class AmenityFloorPresets {
         });
     }
 
-    static generateFireServicesLayout(plan, p, floor) {
+    static generateFireServicesLayout(plan, _p, _floor) {
         // Clear all other elements
         plan.elements = plan.elements.filter(e => e.layer === 'EXTERIOR' || e.layer === 'STRUCTURAL' || e.layer === 'CORE');
 

@@ -158,8 +158,8 @@ export default class ClimateScenarioModeller {
     };
   }
 
-  _buildSummary(results, years) {
-    const keys = Object.keys(results);
+  _buildSummary(results, _years) {
+    const _keys = Object.keys(results);
     return {
       bestCase: {
         scenario: results['1.5C'].label,

@@ -14,7 +14,7 @@ export class StructuralBendingMomentDiagrams {
         
         // Simple support reaction calculation
         const reactionA = totalLoad * 0.5;
-        const reactionB = totalLoad * 0.5;
+        const _reactionB = totalLoad * 0.5;
 
         for (let i = 0; i <= segments; i++) {
             const x = (i / segments) * beamLength;

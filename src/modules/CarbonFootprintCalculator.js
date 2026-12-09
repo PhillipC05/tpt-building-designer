@@ -132,7 +132,7 @@ class CarbonFootprintCalculator {
   }
 
   calculateLifecycleEmissions() {
-    const replacementFactors = {
+    const _replacementFactors = {
       facade: 25,
       roofing: 30,
       mep: 20,

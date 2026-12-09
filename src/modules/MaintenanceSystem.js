@@ -179,7 +179,7 @@ export class MaintenanceSystem {
         return frequencies[trade] || 'Annual';
     }
 
-    getRequiredCertifications(trade) {
+    getRequiredCertifications(_trade) {
         return [
             'Site Specific Safety Passport',
             'Current industry practising license',

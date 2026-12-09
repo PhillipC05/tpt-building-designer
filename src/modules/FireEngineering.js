@@ -30,7 +30,7 @@ export class FireEngineering {
     }
 
     calculateEgress() {
-        const b = this.building;
+        const _b = this.building;
 
         this.egress = {
             exitStairs: 6,
@@ -72,7 +72,7 @@ export class FireEngineering {
     }
 
     calculateSmokeControl() {
-        const b = this.building;
+        const _b = this.building;
 
         this.smokeControl = {
             stairPressurisation: 6,

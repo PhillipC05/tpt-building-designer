@@ -143,10 +143,10 @@ export class TradePackGenerator {
                 quantities.weldLength = Math.round(b.grossFloorArea * 0.8);
                 break;
 
-            case 'FACADE':
+            case 'FACADE': {
                 const gridWidth = b.facade?.grid?.moduleWidth || b.parameters.facadeGridX || 4.2;
                 const gridHeight = b.facade?.grid?.moduleHeight || b.parameters.facadeGridY || 3.9;
-                
+
                 quantities.totalPanels = Math.round(b.facadeArea / (gridWidth * gridHeight));
                 quantities.visionPanels = Math.round(quantities.totalPanels * 0.7);
                 quantities.spandrelPanels = Math.round(quantities.totalPanels * 0.3);
@@ -154,6 +154,7 @@ export class TradePackGenerator {
                 quantities.glassArea = Math.round(b.facadeArea * 0.7);
                 quantities.aluminiumWeight = Math.round(quantities.totalPanels * 45);
                 break;
+            }
 
             case 'MECHANICAL':
                 quantities.ductworkArea = Math.round(b.grossFloorArea * 0.35);
@@ -230,7 +231,7 @@ export class TradePackGenerator {
         return durations[floorType] || 5;
     }
 
-    getSafetyRequirements(tradeCode) {
+    getSafetyRequirements(_tradeCode) {
         return [
             'Daily pre-start meeting required',
             'Work at height permit mandatory',
@@ -240,7 +241,7 @@ export class TradePackGenerator {
         ];
     }
 
-    getQualityChecklist(tradeCode) {
+    getQualityChecklist(_tradeCode) {
         return [
             'Pre-installation inspection signoff',
             'In progress inspection at 50% complete',

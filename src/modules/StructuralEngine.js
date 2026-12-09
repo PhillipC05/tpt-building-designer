@@ -35,7 +35,7 @@ export class StructuralEngine {
     calculateCoreWalls() {
         const b = this.building;
         const p = b.parameters;
-        const region = standardsRegistry.currentRegion;
+        const _region = standardsRegistry.currentRegion;
 
         // Core dimensions from floor area ratio
         const coreSize = Math.sqrt(b.floorArea * p.coreRatio);
@@ -326,7 +326,7 @@ export class StructuralEngine {
         const p = b.parameters;
         const region = standardsRegistry.currentRegion;
         
-        const seismicZoneFactor = standardsRegistry.getRegionalFactor('seismicZoneFactor');
+        const _seismicZoneFactor = standardsRegistry.getRegionalFactor('seismicZoneFactor');
         
         // Basic spectral acceleration parameters by region (g)
         const regionSeismic = {

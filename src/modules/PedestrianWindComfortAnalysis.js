@@ -55,7 +55,7 @@ class PedestrianWindComfortAnalysis {
     return this.results;
   }
 
-  calculateAmplificationFactors(height, width) {
+  calculateAmplificationFactors(height, _width) {
     const heightRatio = height / 100;
 
     return {

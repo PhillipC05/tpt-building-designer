@@ -18,7 +18,7 @@ export class AcousticPerformance {
     }
 
     calculateSoundInsulation() {
-        const b = this.building;
+        const _b = this.building;
 
         this.soundInsulation = {
             airborne: {

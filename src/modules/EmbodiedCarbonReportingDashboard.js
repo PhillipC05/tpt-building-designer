@@ -7,7 +7,7 @@ export class EmbodiedCarbonReportingDashboard {
 
     static generateCarbonDashboard(building, takeoffData) {
         const p = building.parameters;
-        const floorArea = p.buildingWidth * p.buildingDepth * p.numberOfFloors;
+        const _floorArea = p.buildingWidth * p.buildingDepth * p.numberOfFloors;
 
         return {
             projectId: building.id,
@@ -87,7 +87,7 @@ export class EmbodiedCarbonReportingDashboard {
 
     static getReductionOpportunities(building, takeoffData) {
         const opportunities = [];
-        const p = building.parameters;
+        const _p = building.parameters;
 
         // Concrete reduction
         opportunities.push({

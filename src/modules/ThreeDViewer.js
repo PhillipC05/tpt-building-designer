@@ -198,7 +198,7 @@ export class ThreeDViewer {
 
     generateMEPServices() {
         const p = this.building.parameters;
-        const coreSize = Math.sqrt(this.building.floorArea * p.coreRatio);
+        const _coreSize = Math.sqrt(this.building.floorArea * p.coreRatio);
         
         this.building.floors.forEach((floor, floorIndex) => {
             const floorGroup = this.floorGroups[floorIndex];

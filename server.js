@@ -23,6 +23,31 @@ app.use('/dist', express.static('public/dist'));
 // ── API v1 router ─────────────────────────────────────────────────────────
 const v1 = express.Router();
 
+// Client-input error: maps to HTTP 400 instead of 500
+class ValidationError extends Error {}
+const errorStatus = error => (error instanceof ValidationError ? 400 : 500);
+
+// Build a BuildingModel, rejecting non-numeric parameters (range clamps stay as warnings)
+function buildModel(BuildingModel, parameters) {
+  const building = new BuildingModel(parameters || {});
+  const typeErrors = building.getValidationWarnings().filter(w => /must be a number$/.test(w));
+  if (typeErrors.length) throw new ValidationError(typeErrors.join('; '));
+  return building;
+}
+
+// Run a synchronous materials operation under a region, then restore the previous region
+// so one request's pricing region cannot leak into the next request.
+async function withRegion(region, fn) {
+  const { default: materialsRegistry } = await import('./src/core/MaterialsRegistry.js');
+  const previous = materialsRegistry.pricingRegion;
+  if (region) materialsRegistry.setRegion(region);
+  try {
+    return fn(materialsRegistry);
+  } finally {
+    materialsRegistry.setRegion(previous);
+  }
+}
+
 // Load building generation API
 v1.post('/generate', async (req, res) => {
   try {
@@ -30,7 +55,7 @@ v1.post('/generate', async (req, res) => {
     const { BuildingModel } = await import('./src/core/BuildingModel.js');
     
     const parameters = req.body;
-    const building = new BuildingModel(parameters);
+    const building = buildModel(BuildingModel, parameters);
 
     // Return full design
     res.json({
@@ -47,7 +72,7 @@ v1.post('/generate', async (req, res) => {
       }
     });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(errorStatus(error)).json({ success: false, error: error.message });
   }
 });
 
@@ -63,15 +88,10 @@ v1.post('/generate-trade-report', async (req, res) => {
     const { BuildingModel } = await import('./src/core/BuildingModel.js');
     const { ReportGenerator } = await import('./src/output/ReportGenerator.js');
     
-    const building = new BuildingModel(parameters);
+    const building = buildModel(BuildingModel, parameters);
 
-    const { default: materialsRegistry } = await import('./src/core/MaterialsRegistry.js');
-    
-    // Apply selected region pricing
-    materialsRegistry.setRegion(parameters.region);
-    
-    // Generate trade specific BOQ
-    const tradeBoq = materialsRegistry.generateTradeSpecificBOQ(building, trade);
+    // Generate trade specific BOQ under the selected region pricing
+    const tradeBoq = await withRegion(parameters.region, reg => reg.generateTradeSpecificBOQ(building, trade));
     
     res.json({
       success: true,
@@ -83,7 +103,7 @@ v1.post('/generate-trade-report', async (req, res) => {
     
   } catch (error) {
     console.error(error);
-    res.status(500).json({ success: false, error: error.message, stack: error.stack });
+    res.status(errorStatus(error)).json({ success: false, error: error.message, stack: error.stack });
   }
 });
 
@@ -95,7 +115,7 @@ v1.post('/generate-trade-work-pack', async (req, res) => {
     const { BuildingModel } = await import('./src/core/BuildingModel.js');
     const { TradePackGenerator } = await import('./src/output/TradePackGenerator.js');
     
-    const building = new BuildingModel(parameters);
+    const building = buildModel(BuildingModel, parameters);
 
     const packGenerator = new TradePackGenerator(building);
     const workPack = packGenerator.generatePack(trade);
@@ -107,7 +127,7 @@ v1.post('/generate-trade-work-pack', async (req, res) => {
     
   } catch (error) {
     console.error(error);
-    res.status(500).json({ success: false, error: error.message, stack: error.stack });
+    res.status(errorStatus(error)).json({ success: false, error: error.message, stack: error.stack });
   }
 });
 
@@ -130,7 +150,7 @@ v1.get('/trades', async (req, res) => {
     
   } catch (error) {
     console.error(error);
-    res.status(500).json({ success: false, error: error.message });
+    res.status(errorStatus(error)).json({ success: false, error: error.message });
   }
 });
 
@@ -307,7 +327,7 @@ v1.post('/export-trade-pdf', async (req, res) => {
     
   } catch (error) {
     console.error(error);
-    res.status(500).json({ success: false, error: error.message });
+    res.status(errorStatus(error)).json({ success: false, error: error.message });
   }
 });
 
@@ -318,19 +338,16 @@ v1.post('/generate-tender-html', async (req, res) => {
     const { BuildingModel } = await import('./src/core/BuildingModel.js');
     const { default: SubcontractorTenderEngine } = await import('./src/modules/SubcontractorTenderEngine.js');
 
-    const building = new BuildingModel(parameters || {});
-    const { default: materialsRegistry } = await import('./src/core/MaterialsRegistry.js');
-    if (parameters?.region) materialsRegistry.setRegion(parameters.region);
-
+    const building = buildModel(BuildingModel, parameters);
     const engine = new SubcontractorTenderEngine(building);
-    const html = engine.generateTenderHTML(tradeCode, projectMeta || {});
+    const html = await withRegion(parameters?.region, () => engine.generateTenderHTML(tradeCode, projectMeta || {}));
 
     res.setHeader('Content-Type', 'text/html');
     res.setHeader('Content-Disposition', `attachment; filename="tender_${tradeCode}.html"`);
     res.send(html);
   } catch (error) {
     console.error(error);
-    res.status(500).json({ success: false, error: error.message });
+    res.status(errorStatus(error)).json({ success: false, error: error.message });
   }
 });
 
@@ -341,13 +358,21 @@ v1.post('/parse-tender-return', async (req, res) => {
     const { BuildingModel } = await import('./src/core/BuildingModel.js');
     const { default: SubcontractorTenderEngine } = await import('./src/modules/SubcontractorTenderEngine.js');
 
-    const building = new BuildingModel(parameters || {});
+    const building = buildModel(BuildingModel, parameters);
     const engine = new SubcontractorTenderEngine(building);
-    const parsed = engine.parseTenderReturn(tenderReturnJSON);
+    let parsed;
+    try {
+      parsed = engine.parseTenderReturn(tenderReturnJSON);
+    } catch (parseError) {
+      if (parseError instanceof SyntaxError || parseError instanceof TypeError) {
+        throw new ValidationError(`tenderReturnJSON is not a valid tender return: ${parseError.message}`);
+      }
+      throw parseError;
+    }
 
     res.json({ success: true, ...parsed });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(errorStatus(error)).json({ success: false, error: error.message });
   }
 });
 
@@ -358,10 +383,10 @@ v1.post('/carbon-budget', async (req, res) => {
     const { BuildingModel } = await import('./src/core/BuildingModel.js');
     const { default: CarbonFootprintCalculator } = await import('./src/modules/CarbonFootprintCalculator.js');
     const { default: CarbonBudgetMonitor } = await import('./src/modules/CarbonBudgetMonitor.js');
-    const { default: StructuralEngine } = await import('./src/modules/StructuralEngine.js');
-    const { default: FacadeDesigner } = await import('./src/modules/FacadeDesigner.js');
+    const { StructuralEngine } = await import('./src/modules/StructuralEngine.js');
+    const { FacadeDesigner } = await import('./src/modules/FacadeDesigner.js');
 
-    const building = new BuildingModel(parameters || {});
+    const building = buildModel(BuildingModel, parameters);
     building.structural = new StructuralEngine(building);
     building.facade = new FacadeDesigner(building);
     building.carbon = new CarbonFootprintCalculator(building);
@@ -372,7 +397,7 @@ v1.post('/carbon-budget', async (req, res) => {
 
     res.json({ success: true, ...monitor.getStatus() });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(errorStatus(error)).json({ success: false, error: error.message });
   }
 });
 
@@ -383,13 +408,13 @@ v1.post('/climate-scenarios', async (req, res) => {
     const { BuildingModel } = await import('./src/core/BuildingModel.js');
     const { default: ClimateScenarioModeller } = await import('./src/modules/ClimateScenarioModeller.js');
 
-    const building = new BuildingModel(parameters || {});
+    const building = buildModel(BuildingModel, parameters);
     const modeller = new ClimateScenarioModeller(building);
     const report = modeller.getReportTable(designLifeYears || 100);
 
     res.json({ success: true, ...report });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(errorStatus(error)).json({ success: false, error: error.message });
   }
 });
 
@@ -400,7 +425,7 @@ v1.post('/export-dxf', async (req, res) => {
     const { BuildingModel } = await import('./src/core/BuildingModel.js');
     const { default: DXFExporter } = await import('./src/modules/DXFExporter.js');
 
-    const building = new BuildingModel(parameters || {});
+    const building = buildModel(BuildingModel, parameters);
     const exporter = new DXFExporter(building);
     const dxf = type === 'site' ? exporter.exportSitePlan() : exporter.exportFloorPlan(level || 1);
 
@@ -408,7 +433,7 @@ v1.post('/export-dxf', async (req, res) => {
     res.setHeader('Content-Disposition', `attachment; filename="${type === 'site' ? 'site_plan' : 'floor_plan_L' + (level || 1)}.dxf"`);
     res.send(dxf);
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(errorStatus(error)).json({ success: false, error: error.message });
   }
 });
 
@@ -419,7 +444,7 @@ v1.post('/gis-context', async (req, res) => {
     const { BuildingModel } = await import('./src/core/BuildingModel.js');
     const { default: GISContextLoader } = await import('./src/modules/GISContextLoader.js');
 
-    const building = new BuildingModel(parameters || {});
+    const building = buildModel(BuildingModel, parameters);
     const gis = new GISContextLoader(building);
 
     let context;
@@ -433,7 +458,7 @@ v1.post('/gis-context', async (req, res) => {
 
     res.json({ success: true, ...context });
   } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
+    res.status(errorStatus(error)).json({ success: false, error: error.message });
   }
 });
 

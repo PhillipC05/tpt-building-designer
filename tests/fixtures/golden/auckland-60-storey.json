@@ -1,0 +1,13 @@
+{
+  "region": "NZ",
+  "storeys": 60,
+  "totalHeightM": 244.9,
+  "grossFloorAreaM2": 105840,
+  "netLettableAreaM2": 82555.2,
+  "facadeAreaM2": 41143.2,
+  "boqTotalCost": 343297433,
+  "boqTotalCarbonKg": 191489783,
+  "boqLineItems": 71,
+  "embodiedCarbonKg": 38816796,
+  "complianceScore": 67
+}

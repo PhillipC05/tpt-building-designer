@@ -1,0 +1,13 @@
+{
+  "region": "AU",
+  "storeys": 25,
+  "totalHeightM": 97.3,
+  "grossFloorAreaM2": 30625,
+  "netLettableAreaM2": 24500,
+  "facadeAreaM2": 13622,
+  "boqTotalCost": 113481691,
+  "boqTotalCarbonKg": 55509562,
+  "boqLineItems": 71,
+  "embodiedCarbonKg": 10489538,
+  "complianceScore": 75
+}

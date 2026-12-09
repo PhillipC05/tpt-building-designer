@@ -6,7 +6,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import { ModuleManager } from './ModuleManager.js';
 
-const VALIDATION_RULES = {
+export const VALIDATION_RULES = {
     storeys: { min: 1, max: 250, default: 60 },
     buildingWidth: { min: 5, max: 150, default: 42 },
     buildingDepth: { min: 5, max: 150, default: 42 },
@@ -193,8 +193,7 @@ export class BuildingModel {
 
     updateParameters(params) {
         const changedKeys = [];
-        let hasWarnings = false;
-        
+
         this._validationWarnings = [];
         for (const [key, value] of Object.entries(params)) {
             if (key in this.parameters) {
@@ -203,7 +202,6 @@ export class BuildingModel {
                 changedKeys.push(key);
                 if (!result.valid) {
                     this._validationWarnings.push(result.error);
-                    hasWarnings = true;
                 }
             }
         }
@@ -216,7 +214,7 @@ export class BuildingModel {
     }
 
     generateFloorLayout(floorLevel) {
-        const floor = this.floors[floorLevel] || this.floors[0];
+        const _floor = this.floors[floorLevel] || this.floors[0];
         const p = this.parameters;
         const coreSize = Math.sqrt(this.floorArea * p.coreRatio);
         
@@ -336,7 +334,7 @@ export class BuildingModel {
     }
 
     calculateEmbodiedCarbon() {
-        const p = this.parameters;
+        const _p = this.parameters;
         
         const concreteVolume = this.grossFloorArea * 0.42;
         const rebarTonnes = this.grossFloorArea * 0.11;

@@ -1,0 +1,13 @@
+{
+  "region": "UK",
+  "storeys": 4,
+  "totalHeightM": 17.6,
+  "grossFloorAreaM2": 1200,
+  "netLettableAreaM2": 900,
+  "facadeAreaM2": 1232,
+  "boqTotalCost": 7735266,
+  "boqTotalCarbonKg": 2240952,
+  "boqLineItems": 71,
+  "embodiedCarbonKg": 630544,
+  "complianceScore": 92
+}

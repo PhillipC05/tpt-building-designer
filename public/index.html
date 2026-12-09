@@ -23,9 +23,11 @@
             <h1 class="text-xl font-bold">🏗️ TPT Skyscraper Designer</h1>
             <div class="flex gap-4">
                 <button id="saveBtn" class="bg-blue-600 px-4 py-1.5 rounded hover:bg-blue-700">💾 Save Version</button>
+                <button id="shareBtn" class="bg-teal-600 px-4 py-1.5 rounded hover:bg-teal-700">🔗 Copy Share Link</button>
                 <button id="exportBtn" class="bg-green-600 px-4 py-1.5 rounded hover:bg-green-700">📦 Export Trade Packs</button>
             <button id="floorPlanBtn" class="bg-orange-600 px-4 py-1.5 rounded hover:bg-orange-700">📐 Floor Layouts</button>
             <button id="compareBtn" class="bg-purple-600 px-4 py-1.5 rounded hover:bg-purple-700">📊 Compare Designs</button>
+            <button id="briefBtn" class="bg-indigo-600 px-4 py-1.5 rounded hover:bg-indigo-700">📝 From a Brief</button>
             <button id="aiSettingsBtn" class="bg-slate-600 px-4 py-1.5 rounded hover:bg-slate-500">⚙️ AI Settings</button>
             </div>
         </header>
@@ -493,6 +495,38 @@
             } catch { return null; }
         }
 
+        // ── Shareable design links ──────────────────────────────────────────
+        // Parameters travel in the URL fragment (#design=...). Browsers do not send
+        // the fragment to the server, so a share link never leaves the client.
+        const SHARE_PARAM_KEYS = ['storeys', 'buildingWidth', 'buildingDepth', 'typicalFloorHeight', 'coreRatio', 'region'];
+        const SHARE_FRAGMENT = 'design=';
+
+        function encodeShareParams(params) {
+            const subset = {};
+            for (const key of SHARE_PARAM_KEYS) if (params[key] !== undefined) subset[key] = params[key];
+            const bytes = new TextEncoder().encode(JSON.stringify(subset));
+            const base64 = btoa(String.fromCharCode(...bytes));
+            return base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+
+        function decodeShareParams(encoded) {
+            try {
+                const base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+                const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+                const parsed = JSON.parse(new TextDecoder().decode(bytes));
+                if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+                const subset = {};
+                for (const key of SHARE_PARAM_KEYS) if (parsed[key] !== undefined) subset[key] = parsed[key];
+                return Object.keys(subset).length ? subset : null;
+            } catch { return null; }
+        }
+
+        function readSharedParamsFromUrl() {
+            const hash = location.hash.replace(/^#/, '');
+            if (!hash.startsWith(SHARE_FRAGMENT)) return null;
+            return decodeShareParams(hash.slice(SHARE_FRAGMENT.length));
+        }
+
         function applyParamsToForm(params) {
             if (!params) return;
             if (params.storeys)           document.getElementById('param-storeys').value = params.storeys;
@@ -509,12 +543,36 @@
         // ── Initialize building model - Full system with ALL modules loaded ──
         window.skyscraper = skyscraper;
 
-        // Restore last-used parameters if available
-        const savedParams = restoreParamsFromStorage();
+        // Restore parameters: a share link in the URL wins over the last-used settings
+        const sharedParams = readSharedParamsFromUrl();
+        const savedParams = sharedParams ?? restoreParamsFromStorage();
         if (savedParams) {
             skyscraper.updateParameters(savedParams);
             applyParamsToForm(savedParams);
         }
+        if (sharedParams) {
+            saveParamsToStorage(sharedParams);
+            document.getElementById('statusText').textContent = '🔗 Loaded design from share link';
+        }
+
+        // Copy a link that reproduces the current form settings
+        document.getElementById('shareBtn').addEventListener('click', async () => {
+            const params = {
+                storeys: parseInt(document.getElementById('param-storeys').value),
+                buildingWidth: parseFloat(document.getElementById('param-width').value),
+                buildingDepth: parseFloat(document.getElementById('param-depth').value),
+                typicalFloorHeight: parseFloat(document.getElementById('param-floorHeight').value),
+                coreRatio: parseFloat(document.getElementById('param-coreRatio').value),
+                region: document.getElementById('param-region').value
+            };
+            const url = `${location.origin}${location.pathname}#${SHARE_FRAGMENT}${encodeShareParams(params)}`;
+            try {
+                await navigator.clipboard.writeText(url);
+                document.getElementById('statusText').textContent = '✅ Share link copied to clipboard';
+            } catch {
+                prompt('Copy this share link:', url);
+            }
+        });
 
         // Initialize 3D Viewer
         const viewer = new ThreeDViewer(skyscraper);
@@ -1380,7 +1438,19 @@
                 if (mode === 'brief') response = JSON.stringify((await aiAssistant.interpretBrief(text)).params, null, 2);
                 else if (mode === 'compliance') response = await aiAssistant.askCompliance(text);
                 else if (mode === 'report') response = await aiAssistant.writeReportNarrative('executive');
-                else response = await aiAssistant.chat(text);
+                else {
+                    // General chat can change parameters; refresh the form, 3D view and statistics to match
+                    const outcome = await aiAssistant.chatWithTools(text);
+                    response = outcome.text;
+                    if (outcome.changes.length) {
+                        applyParamsToForm(skyscraper.parameters);
+                        saveParamsToStorage(skyscraper.parameters);
+                        viewer.update();
+                        updateStatistics();
+                        const changed = outcome.changes.map(c => `${c.name} = ${c.value}`).join(', ');
+                        response += `\n\n[Design updated: ${changed}]`;
+                    }
+                }
                 thinkEl.remove();
                 addAIMessage('ai', response);
             } catch(err) {
@@ -1394,6 +1464,91 @@
         });
 
         // AI Settings Modal
+        // ── From a Brief wizard: AI extracts geometry from a brief, user previews, then applies ──
+        const BRIEF_PARAM_KEYS = ['storeys', 'buildingWidth', 'buildingDepth', 'typicalFloorHeight'];
+        document.getElementById('briefBtn').addEventListener('click', () => {
+            const existing = document.getElementById('briefModal');
+            if (existing) { existing.remove(); return; }
+
+            const modal = document.createElement('div');
+            modal.id = 'briefModal';
+            modal.className = 'fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-8';
+            modal.innerHTML = `
+                <div class="bg-white rounded-xl w-full max-w-lg shadow-2xl">
+                    <div class="bg-indigo-600 text-white px-6 py-4 rounded-t-xl flex justify-between">
+                        <h2 class="font-bold text-lg">From a Development Brief</h2>
+                        <button id="closeBrief" class="hover:opacity-70">✕</button>
+                    </div>
+                    <div class="p-6 space-y-3 text-sm">
+                        ${aiAssistant.isConfigured ? '' : '<p class="text-amber-700 bg-amber-50 rounded p-2">No AI key configured. Add one in AI Settings to use this wizard.</p>'}
+                        <p class="text-gray-600">Paste a brief (site, use, size, height goals). The AI suggests storeys, footprint and floor height. You can review them before anything changes.</p>
+                        <textarea id="briefText" class="w-full border rounded px-3 py-2 h-32" placeholder="e.g. 20-storey office tower on a 36 m x 36 m site in Wellington, 3.9 m floors"></textarea>
+                        <button id="briefGenerate" class="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700 disabled:opacity-50" ${aiAssistant.isConfigured ? '' : 'disabled'}>Suggest parameters</button>
+                        <div id="briefResult" class="hidden border rounded p-3 bg-gray-50"></div>
+                        <div class="flex justify-end gap-2">
+                            <button id="briefApply" class="hidden bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">Apply to design</button>
+                        </div>
+                    </div>
+                </div>`;
+            document.body.appendChild(modal);
+
+            let suggested = null;
+            const resultEl = document.getElementById('briefResult');
+            const applyBtn = document.getElementById('briefApply');
+            document.getElementById('closeBrief').addEventListener('click', () => modal.remove());
+
+            document.getElementById('briefGenerate').addEventListener('click', async () => {
+                const text = document.getElementById('briefText').value.trim();
+                if (!text) { resultEl.textContent = 'Paste a brief first.'; resultEl.classList.remove('hidden'); return; }
+                const genBtn = document.getElementById('briefGenerate');
+                genBtn.disabled = true;
+                resultEl.textContent = 'Thinking...';
+                resultEl.classList.remove('hidden');
+                applyBtn.classList.add('hidden');
+                try {
+                    const outcome = await aiAssistant.interpretBrief(text);
+                    if (!outcome.ok) {
+                        resultEl.textContent = `Could not read the AI response (${outcome.error}). Try rewording the brief.`;
+                        suggested = null;
+                        return;
+                    }
+                    suggested = {};
+                    for (const key of BRIEF_PARAM_KEYS) {
+                        if (outcome.params[key] !== undefined) suggested[key] = Number(outcome.params[key]);
+                    }
+                    const lines = BRIEF_PARAM_KEYS.filter(k => suggested[k] !== undefined)
+                        .map(k => `${k}: ${suggested[k]}`);
+                    resultEl.innerHTML = '';
+                    const list = document.createElement('pre');
+                    list.className = 'text-xs whitespace-pre-wrap';
+                    list.textContent = lines.join('\n');
+                    resultEl.appendChild(list);
+                    if (outcome.params.notes) {
+                        const notes = document.createElement('p');
+                        notes.className = 'text-xs text-gray-500 mt-2';
+                        notes.textContent = `Assumptions: ${outcome.params.notes}`;
+                        resultEl.appendChild(notes);
+                    }
+                    applyBtn.classList.remove('hidden');
+                } catch (err) {
+                    resultEl.textContent = `Error: ${err.message}`;
+                    suggested = null;
+                } finally {
+                    genBtn.disabled = false;
+                }
+            });
+
+            applyBtn.addEventListener('click', () => {
+                if (!suggested) return;
+                skyscraper.updateParameters(suggested);
+                applyParamsToForm(skyscraper.parameters);
+                saveParamsToStorage(skyscraper.parameters);
+                viewer.update();
+                updateStatistics();
+                modal.remove();
+            });
+        });
+
         document.getElementById('aiSettingsBtn').addEventListener('click', () => {
             const existing = document.getElementById('aiSettingsModal');
             if (existing) { existing.remove(); return; }

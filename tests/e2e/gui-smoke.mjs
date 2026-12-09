@@ -44,7 +44,9 @@ let browser;
 try {
   await waitForServer();
   browser = await chromium.launch({ channel: CHANNEL || undefined, headless: true });
-  const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
+  const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
+  const page = await context.newPage();
 
   const issues = [];
   page.on('console', m => { if (m.type() === 'error') issues.push(`console: ${m.text()}`); });
@@ -91,6 +93,69 @@ try {
 
   await check('save version button runs without error', async () => {
     await page.click('#saveBtn');
+  });
+
+  await check('share button copies a link that reproduces the form', async () => {
+    await page.fill('#param-storeys', '25');
+    await page.click('#shareBtn');
+    await page.waitForFunction(() => document.getElementById('statusText').textContent.includes('copied'), null, { timeout: 10000 });
+    const url = await page.evaluate(() => navigator.clipboard.readText());
+    const encoded = new URL(url).hash.replace('#design=', '');
+    const shared = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+    if (shared.storeys !== 25) throw new Error(`link carries storeys ${shared.storeys}, expected 25`);
+  });
+
+  await check('from-a-brief wizard opens and explains the missing key', async () => {
+    await page.click('#briefBtn');
+    await page.waitForSelector('#briefModal', { timeout: 5000 });
+    const generateDisabled = await page.$eval('#briefGenerate', (b) => b.disabled);
+    if (!generateDisabled) throw new Error('generate button should be disabled without an AI key');
+    await page.click('#closeBrief');
+    await page.waitForSelector('#briefModal', { state: 'detached', timeout: 5000 });
+  });
+
+  await check('from-a-brief wizard applies suggested parameters to the form', async () => {
+    const briefPage = await context.newPage();
+    try {
+      await briefPage.addInitScript(() => {
+        localStorage.setItem('tpt_ai_config', JSON.stringify({ anthropic: { apiKey: 'test-key', model: 'mock-model' } }));
+      });
+      await briefPage.route('https://api.anthropic.com/**', (route) => {
+        const reply = JSON.stringify({ storeys: 18, buildingWidth: 30, buildingDepth: 28, typicalFloorHeight: 3.6, region: 'NZ', notes: 'mock' });
+        route.fulfill({
+          status: 200,
+          headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Content-Type': 'application/json' },
+          body: JSON.stringify({ content: [{ type: 'text', text: reply }] }),
+        });
+      });
+      await briefPage.goto(BASE, { waitUntil: 'load', timeout: 60000 });
+      await briefPage.waitForSelector('#param-storeys', { timeout: 30000 });
+      await briefPage.click('#briefBtn');
+      await briefPage.fill('#briefText', '18 storey office on a 30 m site');
+      await briefPage.click('#briefGenerate');
+      await briefPage.waitForSelector('#briefApply:not(.hidden)', { timeout: 15000 });
+      await briefPage.click('#briefApply');
+      await briefPage.waitForSelector('#briefModal', { state: 'detached', timeout: 5000 });
+      const storeys = await briefPage.$eval('#param-storeys', (el) => el.value);
+      if (storeys !== '18') throw new Error(`storeys form value is ${storeys}, expected 18`);
+    } finally {
+      await briefPage.close();
+    }
+  });
+
+  await check('opening a share link loads its design', async () => {
+    const encoded = Buffer.from(JSON.stringify({
+      storeys: 12, buildingWidth: 30, buildingDepth: 24, typicalFloorHeight: 3.4, coreRatio: 0.2, region: 'NZ',
+    })).toString('base64url');
+    const linked = await context.newPage();
+    try {
+      await linked.goto(`${BASE}/#design=${encoded}`, { waitUntil: 'load', timeout: 60000 });
+      await linked.waitForFunction(() => document.getElementById('param-storeys').value === '12', null, { timeout: 60000 });
+      const height = (await linked.textContent('#stat-height')).trim();
+      if (height.startsWith('244')) throw new Error(`statistics still show the default tower (${height})`);
+    } finally {
+      await linked.close();
+    }
   });
 
   if (issues.length) failures.push(...issues.map(i => `page error -> ${i}`));

@@ -14,7 +14,7 @@ export default class AIAssistant {
       endpoint: 'https://api.anthropic.com/v1/messages',
       defaultModel: 'claude-sonnet-4-6',
       models: ['claude-opus-4-7', 'claude-sonnet-4-6', 'claude-haiku-4-5-20251001'],
-      authHeader: key => ({ 'x-api-key': key, 'anthropic-version': '2023-06-01' })
+      authHeader: key => ({ 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' })
     },
     openrouter: {
       label: 'OpenRouter',
@@ -34,6 +34,12 @@ export default class AIAssistant {
 
   static STORAGE_KEY = 'tpt_ai_config';
 
+  // Browser-only storage. Reading the Node global `localStorage` emits an
+  // ExperimentalWarning on Node 22+, so only touch `window.localStorage`.
+  static _storage() {
+    return typeof window !== 'undefined' ? window.localStorage : null;
+  }
+
   constructor(buildingModel) {
     this.building = buildingModel;
     this._config = this._loadConfig();
@@ -44,7 +50,7 @@ export default class AIAssistant {
 
   _loadConfig() {
     try {
-      return JSON.parse(localStorage.getItem(AIAssistant.STORAGE_KEY) || '{}');
+      return JSON.parse(AIAssistant._storage()?.getItem(AIAssistant.STORAGE_KEY) || '{}');
     } catch {
       return {};
     }
@@ -55,12 +61,12 @@ export default class AIAssistant {
       apiKey,
       model: model || AIAssistant.PROVIDERS[provider]?.defaultModel
     };
-    localStorage.setItem(AIAssistant.STORAGE_KEY, JSON.stringify(this._config));
+    AIAssistant._storage()?.setItem(AIAssistant.STORAGE_KEY, JSON.stringify(this._config));
   }
 
   removeConfig(provider) {
     delete this._config[provider];
-    localStorage.setItem(AIAssistant.STORAGE_KEY, JSON.stringify(this._config));
+    AIAssistant._storage()?.setItem(AIAssistant.STORAGE_KEY, JSON.stringify(this._config));
   }
 
   get activeProvider() {

@@ -2,14 +2,26 @@
  * TPT Building Designer
  * Accessibility Compliance Auditor Module
  *
- * Full NZS 4121:2001 implementation for accessibility compliance checking.
+ * Accessibility checks implemented against NZS 4121:2001 clauses.
  * Validates egress widths, door clearances, ramps, lifts and toilet provisions.
+ *
+ * The audit is labelled with the current region's accessibility standard. The
+ * criteria are NZS 4121 for every region, so outside NZ the report carries a
+ * note that the regional standard is not yet implemented.
  */
+
+import standardsRegistry from '../core/StandardsRegistry.js';
+
+const CRITERIA_BASIS = 'NZS 4121:2001';
 
 class AccessibilityComplianceAuditor {
   constructor(buildingModel) {
     this.building = buildingModel;
-    this.standard = 'NZS 4121:2001';
+    this.criteriaBasis = CRITERIA_BASIS;
+    this.standard = standardsRegistry.standards[standardsRegistry.currentRegion]?.standards?.accessibility ?? CRITERIA_BASIS;
+    this.criteriaNote = this.standard === CRITERIA_BASIS
+      ? null
+      : `Checks use ${CRITERIA_BASIS} criteria. ${this.standard} is not yet implemented for this region.`;
 
     this.checks = [];
     this.failures = [];
@@ -142,6 +154,7 @@ class AccessibilityComplianceAuditor {
     return {
       title: 'Accessibility Compliance Audit',
       standard: this.standard,
+      criteriaNote: this.criteriaNote,
       complianceScore: this.results.complianceScore,
       status: this.results.complianceScore >= 90 ? 'PASS' : this.results.complianceScore >= 70 ? 'WARNING' : 'FAIL',
       summary: this.results,

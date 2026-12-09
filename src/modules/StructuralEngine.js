@@ -461,4 +461,129 @@ export class StructuralEngine {
             generated: new Date()
         };
     }
+
+    /**
+     * Reinforcement bar schedule (preliminary).
+     * Bar masses per AS/NZS 4671 (kg/m). Quantities are derived from the
+     * element sizes already computed by this engine, using typical
+     * spacings and cover. Output is a bar-mark list plus totals by bar size.
+     * Intended for early estimating and trade packs, not for detailing.
+     */
+    generateRebarSchedule(wasteFactor = 1.05) {
+        const BAR_MASS = { N12: 0.888, N16: 1.578, N20: 2.466, N24: 3.551, N28: 4.834, N32: 6.313, N40: 9.865 };
+        const COVER_MM = 40;
+        const p = this.building.parameters;
+        const bars = [];
+        const add = (mark, element, location, barSize, shape, count, lengthM, qtyLabel) => {
+            const totalLengthM = count * lengthM;
+            bars.push({
+                mark, element, location, barSize, shape,
+                count: Math.round(count),
+                lengthPerBarM: Math.round(lengthM * 100) / 100,
+                totalLengthM: Math.round(totalLengthM),
+                massKg: Math.round(totalLengthM * BAR_MASS[barSize]),
+                quantity: qtyLabel
+            });
+        };
+
+        // 1. Raft slab — top and bottom mats, N24 @ 200 both directions
+        const raftArea = p.buildingWidth * p.buildingDepth;
+        const raftBarLengthPerM2 = 4 / 0.2; // 2 layers × 2 directions, bars per m @ 200
+        add('R1', 'Raft slab', 'Top & bottom mats', 'N24', 'straight',
+            raftBarLengthPerM2 * raftArea, 1, `${raftArea.toFixed(0)} m² raft`);
+
+        // 2. Piles — longitudinal + helical links
+        const pileCount = this.foundations?.pileCount ?? 0;
+        const pileDepth = this.foundations?.pileDepth ?? 0;
+        const pileD = this.foundations?.pileDiameter ?? 1200;
+        if (pileCount > 0 && pileDepth > 0) {
+            const longBars = Math.max(12, Math.round(pileD / 60));
+            add('P1', 'Bored piles', 'Longitudinal bars', 'N32', 'straight',
+                longBars * pileCount, pileDepth, `${pileCount} piles`);
+            const linkLenM = Math.PI * (pileD - 2 * 75) / 1000;
+            add('P2', 'Bored piles', 'Helical links @ 150', 'N12', 'spiral',
+                (pileDepth / 0.15) * pileCount, linkLenM, `${pileCount} piles`);
+        }
+
+        // 3. Columns — three height zones (base 30%, typical 40%, upper 30%)
+        const colCount = this.columns?.totalCount ?? 0;
+        if (colCount > 0) {
+            const side = parseInt(String(this.columns.sizeBase).split('x')[0], 10) || 1000;
+            const sideUpper = parseInt(String(this.columns.sizeUpper).split('x')[0], 10) || side;
+            const sideTypical = Math.round(side * 0.85 / 50) * 50;
+            const H = this.building.totalHeight;
+            const zones = [
+                { name: 'Base', h: H * 0.3, bar: 'N32', n: 12, s: side, mark: 'C1' },
+                { name: 'Typical', h: H * 0.4, bar: 'N28', n: 12, s: sideTypical, mark: 'C2' },
+                { name: 'Upper', h: H * 0.3, bar: 'N24', n: 8, s: sideUpper, mark: 'C3' }
+            ];
+            for (const z of zones) {
+                const tieLenM = (4 * (z.s - 2 * COVER_MM) + 100) / 1000;
+                add(z.mark, 'Columns', `${z.name} (${z.s}mm)`, z.bar, 'straight',
+                    z.n * colCount, z.h, `${colCount} columns`);
+                add(z.mark + 'T', 'Columns', `${z.name} ties N12 @ 150`, 'N12', 'closed tie',
+                    (z.h / 0.15) * colCount, tieLenM, `${colCount} columns`);
+            }
+        }
+
+        // 4. Core walls — N20 vertical + N16 horizontal, both faces @ 200
+        const coreW = this.core?.width ?? 0;
+        if (coreW > 0) {
+            const H = this.building.totalHeight;
+            const zones = [
+                { name: 'Base', h: H * 0.3, mark: 'W1' },
+                { name: 'Intermediate', h: H * 0.4, mark: 'W2' },
+                { name: 'Top', h: H * 0.3, mark: 'W3' }
+            ];
+            for (const z of zones) {
+                const wallAreaM2 = 4 * coreW * z.h;
+                const facesPerM2 = 2 * (1 / 0.2); // 2 faces × bars per metre @ 200
+                add(z.mark + 'V', 'Core walls', `${z.name} vertical N20 @ 200`, 'N20', 'straight',
+                    facesPerM2 * wallAreaM2 / z.h, z.h, `${wallAreaM2.toFixed(0)} m² wall`);
+                add(z.mark + 'H', 'Core walls', `${z.name} horizontal N16 @ 200`, 'N16', 'straight',
+                    facesPerM2 * wallAreaM2 / (4 * coreW), 4 * coreW, `${wallAreaM2.toFixed(0)} m² wall`);
+            }
+        }
+
+        // 5. Suspended floor slabs — N16 mats, spacing set to hit the slab estimate
+        // Pick the smallest bar whose spacing (4 mats: 2 layers × 2 directions) can hit the
+        // target kg/m², limited to 100–300 mm spacing. Falls back to the largest bar at 100 mm.
+        const slabKgM2 = this.floorSlab?.reinforcementKgM2 ?? 80;
+        const slabArea = this.building.grossFloorArea;
+        let slabBar = 'N16', spacingMm = 100;
+        for (const bar of ['N16', 'N20', 'N24', 'N28']) {
+            const s = Math.floor((4 * BAR_MASS[bar]) / slabKgM2 * 1000 / 25) * 25;
+            slabBar = bar;
+            spacingMm = Math.min(300, Math.max(100, s));
+            if (s >= 100) break;
+        }
+        const matsPerM2 = 4 / (spacingMm / 1000);
+        add('S1', 'Floor slabs', `Mats ${slabBar} @ ${spacingMm} (2 layers, 2 directions)`, slabBar, 'straight',
+            matsPerM2 * slabArea, 1, `${slabArea.toFixed(0)} m² slabs`);
+
+        // Totals
+        const byBarSize = {};
+        let totalKg = 0;
+        for (const b of bars) {
+            byBarSize[b.barSize] = (byBarSize[b.barSize] || 0) + b.massKg;
+            totalKg += b.massKg;
+        }
+        for (const k of Object.keys(byBarSize)) {
+            byBarSize[k] = Math.round(byBarSize[k] * wasteFactor);
+        }
+        const totalKgWithWaste = Math.round(totalKg * wasteFactor);
+
+        return {
+            basis: 'Preliminary — typical spacings/cover, AS/NZS 4671 bar masses',
+            wasteFactor,
+            bars,
+            summary: {
+                byBarSizeKg: byBarSize,
+                totalKg: totalKgWithWaste,
+                totalTonnes: Math.round(totalKgWithWaste / 100) / 10,
+                kgPerM2GrossFloor: Math.round(totalKgWithWaste / Math.max(1, this.building.grossFloorArea) * 10) / 10,
+                structuralEstimateTonnes: this.materials?.totalReinforcement ?? null
+            }
+        };
+    }
 }

@@ -82,11 +82,34 @@ export class TradePackGenerator {
                 startWeek: this.getTradeOffset(tradeCode),
                 totalDurationWeeks: Math.ceil(this.building.parameters.storeys * 1.2) + 4
             },
+            // Preliminary bar schedule for concrete trades (needs StructuralEngine attached)
+            rebarSchedule: this.getRebarScheduleForTrade(tradeCode),
             safetyRequirements: this.getSafetyRequirements(tradeCode),
             qualityChecklist: this.getQualityChecklist(tradeCode),
             
             version: 1,
             status: 'PRELIMINARY'
+        };
+    }
+
+    /**
+     * Bar schedule scoped to the trade: STRUCTURAL gets the full superstructure
+     * schedule; GROUNDWORKS gets only raft and pile bars. Other trades get null.
+     */
+    getRebarScheduleForTrade(tradeCode) {
+        if (tradeCode !== 'STRUCTURAL' && tradeCode !== 'GROUNDWORKS') return undefined;
+        const full = this.building.structural?.generateRebarSchedule?.();
+        if (!full) return null;
+        if (tradeCode === 'STRUCTURAL') return full;
+
+        const groundElements = ['Raft slab', 'Bored piles'];
+        const bars = full.bars.filter(b => groundElements.includes(b.element));
+        const totalKg = bars.reduce((sum, b) => sum + b.massKg, 0);
+        const wasteTotal = Math.round(totalKg * full.wasteFactor);
+        return {
+            ...full,
+            bars,
+            summary: { totalKg: wasteTotal, totalTonnes: Math.round(wasteTotal / 100) / 10 }
         };
     }
 

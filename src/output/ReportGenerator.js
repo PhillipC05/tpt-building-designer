@@ -96,7 +96,7 @@ export class ReportGenerator {
         page2.drawLine({ start: { x: 50, y: 785 }, end: { x: 545, y: 785 }, thickness: 1 });
 
         page2.drawText('Project Overview', { x: 50, y: 750, size: 14, font: timesBold });
-        page2.drawText('This report presents the complete engineering design for a 60 storey commercial office tower.', { 
+        page2.drawText(`This report presents the complete engineering design for a ${this.building.parameters.storeys} storey commercial office tower.`, {
             x: 50, y: 725, size: 11, font: timesRoman 
         });
         page2.drawText('The building has been designed in full accordance with NZS 1170 Loading Standards,', { 
@@ -513,6 +513,8 @@ export class ReportGenerator {
     }
 
     async exportAllReports(basePath) {
+        if (fsPromise && !fs) await fsPromise;
+        if (fs && !fs.existsSync(basePath)) fs.mkdirSync(basePath, { recursive: true });
         const reports = [];
         reports.push(await this.generatePDFReport(`${basePath}/DesignReport.pdf`));
         reports.push(await this.generateExcelBOQ(`${basePath}/BillOfQuantities.xlsx`));

@@ -28,8 +28,19 @@ export class RenderingEngine {
         const size = new THREE.Vector2();
         this.viewer.renderer.getSize(size);
         
+        // Release render targets from any previous pipeline (quality switches rebuild it)
+        if (this.composer) {
+            this.composer.dispose();
+        }
+
         // Setup post processing pipeline
         this.composer = new EffectComposer(this.viewer.renderer);
+
+        // Keep composer render targets in step with window resizes (once per engine)
+        if (!this._resizeHooked && typeof this.viewer.onResize === 'function') {
+            this.viewer.onResize((w, h) => this.composer?.setSize(w, h));
+            this._resizeHooked = true;
+        }
         
         // Base render pass
         const renderPass = new RenderPass(this.viewer.scene, this.viewer.camera);
@@ -58,6 +69,11 @@ export class RenderingEngine {
         
         // Override viewer render loop
         this.viewer.renderer.setAnimationLoop(() => {
+            // Skip while the canvas has no size: rendering into zero-size targets
+            // raises "Framebuffer is incomplete: Attachment has zero size"
+            const canvas = this.viewer.renderer.domElement;
+            if (canvas.width === 0 || canvas.height === 0) return;
+
             this.viewer.controls.update();
             this.composer.render();
         });

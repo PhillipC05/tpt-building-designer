@@ -15,6 +15,7 @@ export class ThreeDViewer {
         this.controls = null;
         this.buildingMesh = null;
         this.floorGroups = [];
+        this._resizeListeners = [];
         
         this.materials = {
             concrete: new THREE.MeshStandardMaterial({ color: 0x888888, roughness: 0.8 }),
@@ -70,9 +71,13 @@ export class ThreeDViewer {
             const w = containerElement.clientWidth || 1;
             const h = containerElement.clientHeight || 1;
             
+            // Ignore zero-size layouts; keep the last valid size instead
+            if (containerElement.clientWidth === 0 || containerElement.clientHeight === 0) return;
+
             this.camera.aspect = w / h;
             this.camera.updateProjectionMatrix();
             this.renderer.setSize(w, h);
+            this._resizeListeners.forEach(fn => fn(w, h));
         };
         
         window.addEventListener('resize', this.handleResize);
@@ -268,6 +273,14 @@ export class ThreeDViewer {
         grid.material.opacity = 0.2;
         grid.material.transparent = true;
         this.scene.add(grid);
+    }
+
+    /**
+     * Register a callback invoked with (width, height) after the renderer is resized.
+     * Used by post-processing passes that hold their own render targets.
+     */
+    onResize(fn) {
+        this._resizeListeners.push(fn);
     }
 
     animate() {

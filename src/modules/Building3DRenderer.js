@@ -183,7 +183,7 @@ class Building3DRenderer {
   }
 
   addFacadeWall(w, d, height, elevation, windowRatio, side) {
-    let wallGeometry, x, y, z, rx, ry, rz;
+    let wallGeometry, x, y, z, _rx, _ry, _rz;
     let length;
 
     switch(side) {
@@ -218,7 +218,7 @@ class Building3DRenderer {
     }
 
     const solidPart = wallGeometry.clone();
-    const windowPart = wallGeometry.clone();
+    const _windowPart = wallGeometry.clone();
 
     const solidWall = new THREE.Mesh(solidPart, this.materials.facade);
     solidWall.position.set(x, y, z);

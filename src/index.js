@@ -3,15 +3,12 @@
  */
 
 import { BuildingModel } from './core/BuildingModel.js';
-import { TradePackGenerator } from './output/TradePackGenerator.js';
 import { StructuralEngine } from './modules/StructuralEngine.js';
 import { FacadeDesigner } from './modules/FacadeDesigner.js';
 import { MaintenanceSystem } from './modules/MaintenanceSystem.js';
 import standardsRegistry from './core/StandardsRegistry.js';
-import materialsRegistry from './core/MaterialsRegistry.js';
 import { MEPSystem } from './modules/MEPSystem.js';
 import { FireEngineering } from './modules/FireEngineering.js';
-import { ReportGenerator } from './output/ReportGenerator.js';
 import CodeComplianceChecker from './modules/CodeComplianceChecker.js';
 import CostEstimationEngine from './modules/CostEstimationEngine.js';
 import ConstructionLogisticsPlanner from './modules/ConstructionLogisticsPlanner.js';
@@ -44,7 +41,6 @@ import BCFExportEngine from './modules/BCFExportEngine.js';
 import QuantitySurveyorBenchmark from './modules/QuantitySurveyorBenchmark.js';
 import EarthquakeDamageSimulation from './modules/EarthquakeDamageSimulation.js';
 import EmergencyEvacuationModelling from './modules/EmergencyEvacuationModelling.js';
-import RESTApiInterface from './modules/RESTApiInterface.js';
 import CalculationProgressIndicator from './modules/CalculationProgressIndicator.js';
 import { MEPWiringVisualization } from './modules/MEPWiringVisualization.js';
 import { StructuralBendingMomentDiagrams } from './modules/StructuralBendingMomentDiagrams.js';
@@ -54,7 +50,6 @@ import { ElementQuantityTakeoff } from './modules/ElementQuantityTakeoff.js';
 import { EmbodiedCarbonReportingDashboard } from './modules/EmbodiedCarbonReportingDashboard.js';
 import { CostRiskSensitivityAnalysis } from './modules/CostRiskSensitivityAnalysis.js';
 import DesignOptimiser from './modules/DesignOptimiser.js';
-import Building3DRenderer from './modules/Building3DRenderer.js';
 import UndoRedoHistory from './modules/UndoRedoHistory.js';
 import * as AmenityFloorPresets from './modules/AmenityFloorPresets.js';
 import * as ParameterPresetFavourites from './modules/ParameterPresetFavourites.js';
@@ -142,7 +137,6 @@ export function createSkyscraper({ parameters = {}, region = 'NZ' } = {}) {
     skyscraper.qsBenchmark = new QuantitySurveyorBenchmark(skyscraper);
     skyscraper.earthquakeSimulation = new EarthquakeDamageSimulation(skyscraper);
     skyscraper.evacuationModel = new EmergencyEvacuationModelling(skyscraper);
-    skyscraper.api = new RESTApiInterface(skyscraper);
     skyscraper.progress = new CalculationProgressIndicator();
     skyscraper.costRiskAnalysis = new CostRiskSensitivityAnalysis(skyscraper);
     skyscraper.designOptimiser = new DesignOptimiser(skyscraper);

@@ -61,7 +61,7 @@ Singleton for regional building codes. Call `setRegion('NZ')` before generating.
 - `ReportGenerator` (`src/output/ReportGenerator.js`) — `exportAllReports(building)` writes PDF/Excel files to `./output/`. Includes a `generateClimateScenariosReport()` section.
 
 ### Web Server vs CLI
-`server.js` creates a fresh `BuildingModel` per HTTP request with no discipline modules attached — only `BuildingModel` core properties and `MaterialsRegistry`/`TradePackGenerator` are available. The CLI (`src/index.js`) attaches all ~60 modules and prints a full report. Modules that access `this.building.structural` etc. will return null/undefined in the server context.
+`server.js` creates a fresh `BuildingModel` per HTTP request with no discipline modules attached — only `BuildingModel` core properties and `MaterialsRegistry`/`TradePackGenerator` are available. The CLI (`src/cli.js`, built on `createSkyscraper()` in `src/index.js`) attaches all ~60 modules and prints a full report. Modules that access `this.building.structural` etc. will return null/undefined in the server context.
 
 ### ES Modules
 The entire project uses `"type": "module"` — all imports use ESM syntax. Some modules use `export default ClassName`, others use `export class ClassName`. Check the actual export before importing.

@@ -69,8 +69,10 @@ A parametric, end-to-end high-rise building design system. All structural, cost,
 
 ## Quick Start
 
+New here? [Getting started](docs/GETTING-STARTED.md) has a 5-minute walkthrough and steps for each role (developer, quantity surveyor, subcontractor, consent officer). Sample outputs for every example are in [`examples/output/`](examples/output/).
+
 ### Prerequisites
-- Node.js 18+
+- Node.js 22 or newer (the version CI tests)
 - A modern browser (Chrome, Firefox, Edge)
 
 ### Install & Run
@@ -84,8 +86,13 @@ npm run web        # Start web GUI at http://localhost:3737
 
 ### CLI (no browser)
 ```bash
-npm start          # Generate 60-storey Auckland tower, print all reports to console
+npm start                                          # 60-storey Auckland tower, full report
+npm start -- --params examples/sydney-commercial-25-storey.json   # design from a parameter file
+npm start -- --storeys 30 --region AU --out ./out  # override values, choose region and output folder
+npm start -- --no-reports                          # console report only, skip document export
+npm start -- --help                                # all options
 ```
+Starter designs live in [`examples/`](examples/README.md).
 
 ### Run tests
 ```bash

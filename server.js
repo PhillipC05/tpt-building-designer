@@ -7,6 +7,10 @@ import express from 'express';
 import cors from 'cors';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import {
+  ValidationError, optionalObject, oneOf, optionalNumber,
+  REGION_CODES, BOQ_TRADE_CODES, TRADE_PACK_CODES, BUDGET_PRESETS,
+} from './src/core/RequestValidation.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -23,8 +27,7 @@ app.use('/dist', express.static('public/dist'));
 // ── API v1 router ─────────────────────────────────────────────────────────
 const v1 = express.Router();
 
-// Client-input error: maps to HTTP 400 instead of 500
-class ValidationError extends Error {}
+// Client-input errors map to HTTP 400 instead of 500
 const errorStatus = error => (error instanceof ValidationError ? 400 : 500);
 
 // Build a BuildingModel, rejecting non-numeric parameters (range clamps stay as warnings)
@@ -54,7 +57,7 @@ v1.post('/generate', async (req, res) => {
     // Dynamically import building model
     const { BuildingModel } = await import('./src/core/BuildingModel.js');
     
-    const parameters = req.body;
+    const parameters = optionalObject(req.body, 'body');
     const building = buildModel(BuildingModel, parameters);
 
     // Return full design
@@ -83,10 +86,12 @@ v1.get('/health', (req, res) => {
 // Trade report generation endpoint
 v1.post('/generate-trade-report', async (req, res) => {
   try {
-    const { parameters, trade } = req.body;
-    
+    const body = optionalObject(req.body, 'body');
+    const parameters = optionalObject(body.parameters, 'parameters');
+    const trade = oneOf(body.trade, 'trade', BOQ_TRADE_CODES, { required: true });
+    oneOf(parameters.region, 'parameters.region', REGION_CODES);
+
     const { BuildingModel } = await import('./src/core/BuildingModel.js');
-    const { ReportGenerator } = await import('./src/output/ReportGenerator.js');
     
     const building = buildModel(BuildingModel, parameters);
 
@@ -110,8 +115,10 @@ v1.post('/generate-trade-report', async (req, res) => {
 // Trade Work Packs endpoint
 v1.post('/generate-trade-work-pack', async (req, res) => {
   try {
-    const { parameters, trade } = req.body;
-    
+    const body = optionalObject(req.body, 'body');
+    const parameters = optionalObject(body.parameters, 'parameters');
+    const trade = oneOf(body.trade, 'trade', TRADE_PACK_CODES, { required: true });
+
     const { BuildingModel } = await import('./src/core/BuildingModel.js');
     const { TradePackGenerator } = await import('./src/output/TradePackGenerator.js');
     
@@ -157,7 +164,7 @@ v1.get('/trades', async (req, res) => {
 // Export trade pack PDF
 v1.post('/export-trade-pdf', async (req, res) => {
   try {
-    const { parameters, trade, data } = req.body;
+    const { trade, data } = req.body;
     
     // Import PDF library
     const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
@@ -201,6 +208,7 @@ v1.post('/export-trade-pdf', async (req, res) => {
       }
 
       // Replace remaining non-ASCII emoji and symbols with bracketed Unicode code point
+      // eslint-disable-next-line no-control-regex -- deliberately matches every non-ASCII character
       result = result.replace(/[^\x00-\x7E]/gu, (ch) => {
         const code = ch.codePointAt(0).toString(16).toUpperCase();
         return `[U+${code}]`;
@@ -334,7 +342,9 @@ v1.post('/export-trade-pdf', async (req, res) => {
 // ── Generate tender HTML package ──────────────────────────────────────────
 v1.post('/generate-tender-html', async (req, res) => {
   try {
-    const { parameters, tradeCode, projectMeta } = req.body;
+    const { parameters, tradeCode, projectMeta } = optionalObject(req.body, 'body');
+    oneOf(tradeCode, 'tradeCode', BOQ_TRADE_CODES, { required: true });
+    oneOf(parameters?.region, 'parameters.region', REGION_CODES);
     const { BuildingModel } = await import('./src/core/BuildingModel.js');
     const { default: SubcontractorTenderEngine } = await import('./src/modules/SubcontractorTenderEngine.js');
 
@@ -379,7 +389,9 @@ v1.post('/parse-tender-return', async (req, res) => {
 // ── Carbon budget status ───────────────────────────────────────────────────
 v1.post('/carbon-budget', async (req, res) => {
   try {
-    const { parameters, budgetTCO2e, preset } = req.body;
+    const { parameters, budgetTCO2e, preset } = optionalObject(req.body, 'body');
+    optionalNumber(budgetTCO2e, 'budgetTCO2e', { min: 0 });
+    oneOf(preset, 'preset', BUDGET_PRESETS);
     const { BuildingModel } = await import('./src/core/BuildingModel.js');
     const { default: CarbonFootprintCalculator } = await import('./src/modules/CarbonFootprintCalculator.js');
     const { default: CarbonBudgetMonitor } = await import('./src/modules/CarbonBudgetMonitor.js');
@@ -404,7 +416,8 @@ v1.post('/carbon-budget', async (req, res) => {
 // ── Climate scenarios ──────────────────────────────────────────────────────
 v1.post('/climate-scenarios', async (req, res) => {
   try {
-    const { parameters, designLifeYears } = req.body;
+    const { parameters, designLifeYears } = optionalObject(req.body, 'body');
+    optionalNumber(designLifeYears, 'designLifeYears', { min: 1, max: 200, integer: true });
     const { BuildingModel } = await import('./src/core/BuildingModel.js');
     const { default: ClimateScenarioModeller } = await import('./src/modules/ClimateScenarioModeller.js');
 
@@ -421,11 +434,13 @@ v1.post('/climate-scenarios', async (req, res) => {
 // ── DXF export ─────────────────────────────────────────────────────────────
 v1.post('/export-dxf', async (req, res) => {
   try {
-    const { parameters, type, level } = req.body;
+    const { parameters, type, level } = optionalObject(req.body, 'body');
+    oneOf(type, 'type', ['floor', 'site']);
     const { BuildingModel } = await import('./src/core/BuildingModel.js');
     const { default: DXFExporter } = await import('./src/modules/DXFExporter.js');
 
     const building = buildModel(BuildingModel, parameters);
+    optionalNumber(level, 'level', { min: 0, max: building.parameters.storeys, integer: true });
     const exporter = new DXFExporter(building);
     const dxf = type === 'site' ? exporter.exportSitePlan() : exporter.exportFloorPlan(level || 1);
 
@@ -440,7 +455,9 @@ v1.post('/export-dxf', async (req, res) => {
 // ── GIS context ────────────────────────────────────────────────────────────
 v1.post('/gis-context', async (req, res) => {
   try {
-    const { parameters, lat, lng, address } = req.body;
+    const { parameters, lat, lng, address } = optionalObject(req.body, 'body');
+    const latitude = optionalNumber(lat, 'lat', { min: -90, max: 90 });
+    const longitude = optionalNumber(lng, 'lng', { min: -180, max: 180 });
     const { BuildingModel } = await import('./src/core/BuildingModel.js');
     const { default: GISContextLoader } = await import('./src/modules/GISContextLoader.js');
 
@@ -448,8 +465,8 @@ v1.post('/gis-context', async (req, res) => {
     const gis = new GISContextLoader(building);
 
     let context;
-    if (lat && lng) {
-      context = await gis.loadSiteContextByCoords(parseFloat(lat), parseFloat(lng));
+    if (latitude !== undefined && longitude !== undefined) {
+      context = await gis.loadSiteContextByCoords(latitude, longitude);
     } else if (address) {
       context = await gis.loadSiteContext(address);
     } else {

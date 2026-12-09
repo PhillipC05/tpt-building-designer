@@ -44,7 +44,7 @@ A parametric, end-to-end high-rise building design system. All structural, cost,
 | **Accessibility Compliance Auditor** | NZS 4121 accessible path, sanitary facilities, signage |
 | **Emergency Evacuation Modelling** | Stair capacity, travel time, occupant load per floor |
 | **Report Generator** | PDF design reports, Excel BoQ, climate scenario tables |
-| **BCF Export Engine** | BIM Collaboration Format issue export for coordination |
+| **BCF Export Engine** | BIM Collaboration Format 2.1 issues: export and import (`.bcf` zip with XML topics and comments) |
 | **Specification Writer** | NatSpec-style specification clauses per trade |
 
 ### Visualisation & Export
@@ -120,6 +120,8 @@ npm test
 ## REST API
 
 Server runs on port **3737**. All endpoints accept and return JSON unless noted.
+
+Invalid requests return **HTTP 400** with `{ "success": false, "error": "..." }`, where the message names the field. Unknown trade, region, preset or export type codes are rejected, and so are non-numeric or out-of-range request fields such as a `lat` over 90 on `/gis-context`. Building parameters that are merely out of the model's range (for example 9999 storeys) are still clamped, and the response lists the change in `warnings`.
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|

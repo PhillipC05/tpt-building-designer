@@ -65,14 +65,36 @@ Last Updated: 09/12/2026
 
 - [x] Accessibility auditor hard-codes NZS 4121 as the standard for every region (CLI prints "Compliance Standard: NZS 4121:2001" under AU)
 
+## 🛠 PLATFORM REVIEW — LINT FIXES AND OPEN ITEMS
+
+- [x] Fixed `RESTApiInterface` duplicate route key (GET and PUT on `/api/v1/building/parameters` overwrote each other)
+- [x] Fixed `RESTApiInterface` PUT calling a `recalculate()` method that does not exist; now validates via `BuildingModel.updateParameter`
+- [x] Fixed `TradePackGenerator` FACADE case declarations leaking across switch cases
+- [x] Documented the empty `catch` in `DesignOptimiser`, which silently ignored comparison errors
+- [x] Pre-commit hook: husky v9 (`prepare` script, `.husky/pre-commit` runs `npm run lint`). Blocks commits only on lint errors; warnings do not block
+- [x] Cleared the 72 `no-unused-vars` warnings (lint now reports 0 warnings). Unused imports and a dead `hasWarnings` flag were removed rather than renamed
+- [ ] Intermittent Vitest "reading 'config'" failure: recurred on the first run after source edits and passes on rerun. pool: forks did NOT prevent it. Root cause not identified. Not seen in the latest runs (full suite and golden test all passed)
+- [x] `RESTApiInterface` was attached as `skyscraper.api` but no HTTP route or test used it: removed the attachment and the module (recoverable from git history)
+
+## 🛠 PLATFORM REVIEW — FOUND IN BCF WORK
+
+- [x] BCF "export" was JSON saved with a `.bcf` extension, not a zip with XML. Replaced with real BCF 2.1 output. Nothing in the CLI, GUI or server called it, so no caller changed
+
+## 💡 FEATURE IDEAS — STATUS
+
+- [ ] Consent-aware massing: needs district-plan height and setback data for each site (no source in the repo)
+- [ ] Site-specific wind and seismic from lat/lng: needs hazard-map data (NZS 1170.2 / 1170.5 zones) to be checked against the standard
+- [x] Tool-using AI assistant (Anthropic): `get_building_summary` and `set_parameter` tools; out-of-range values rejected, not clamped; GUI refreshes after changes. Unit-tested with a scripted provider; NOT tested against the live API (no key here)
+- [x] BCF 2.1 import and export: real `.bcf` zip archives with XML topics and comments (src/core/BcfArchive.js, BcfMarkup.js), verified with Python zipfile and xml.etree
+
 ## 🧪 PLATFORM REVIEW — AUTOMATION & USABILITY
 
 - [x] CI workflow (GitHub Actions) — .github/workflows/ci.yml: tests + CLI smoke run + API smoke test
 - [x] Browser smoke test (Playwright): load GUI, generate, export
-- [ ] Request schema validation for REST API (e.g. zod)
+- [x] Request validation for REST API — src/core/RequestValidation.js (hand-written, no new dependency); 13 unit tests; invalid trade/region/preset/type/lat/level return 400
 - [x] CLI arguments: --params, --storeys, --width, --depth, --region, --out, --no-reports
-- [ ] Golden-file regression checks on BOQ totals, cost and carbon using `RegressionTestingBenchmark`
-- [ ] Add ESLint + pre-commit hook
+- [x] Golden-file regression checks on BOQ totals, cost and carbon: `tests/golden.test.js` compares each `examples/*.json` against `tests/fixtures/golden/` (relative tolerance 1e-6; `UPDATE_GOLDEN=1` regenerates). Sabotage check done: a changed `boqTotalCost` fails with the key named
+- [x] Add ESLint — `eslint.config.js`, `npm run lint` (0 errors, 0 warnings), runs in CI and in the pre-commit hook
 - [x] Removed unused `tailwind.config.js` (Tailwind v4 ignores it; built CSS verified identical)
 
 ## 🚀 PLATFORM REVIEW — ADOPTION (EXAMPLES & TEMPLATES)
@@ -82,16 +104,16 @@ Last Updated: 09/12/2026
 - [x] Role-based "start here" guides: developer, quantity surveyor, subcontractor, consent officer
 - [x] Subcontractor starter kit: sample tender pack + blank .subprofile per trade (examples/subcontractor/)
 - [x] 5-minute first-tower walkthrough in README with screenshot/GIF
-- [ ] "From a brief" onboarding wizard in GUI: `AIAssistant.interpretBrief` → generate
+- [x] "From a brief" onboarding wizard in GUI: header button → paste brief → AI suggests storeys/footprint/floor height → preview → apply. Region is not changed by the wizard (it also changes pricing). Covered by a mocked-provider e2e check
 
 ## 💡 PLATFORM REVIEW — FEATURE IDEAS
 
-- [ ] Shareable design links — encode parameters in URL hash (no backend)
+- [x] Shareable design links: "Copy Share Link" button; parameters in the URL fragment, never sent to a server (tested in browser)
 - [ ] Consent-aware massing — use `GISContextLoader` to pull height limits/setbacks and flag breaches live
 - [ ] Site-specific wind and seismic inputs derived from lat/lng
-- [ ] Live option comparison — Pareto chart (cost / carbon / lettable area) on `DesignOptionComparator`
-- [ ] Tool-using AI assistant — chat can apply parameter changes, not just answer questions
-- [ ] BCF import — round-trip reviewer comments from BIM tools via `BCFExportEngine`
+- [x] Pareto comparison: `--sweep a:b:c` on the CLI, cost and carbon per m² vs lettable area (table, not a GUI chart)
+- [x] Tool-using AI assistant — chat can apply parameter changes, not just answer questions
+- [x] BCF 2.1 import and export: done (see the PLATFORM REVIEW section)
 
 ---
 

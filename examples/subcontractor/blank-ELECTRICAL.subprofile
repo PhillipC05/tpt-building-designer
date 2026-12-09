@@ -1,0 +1,17 @@
+{
+  "version": "1.0",
+  "company": "YOUR COMPANY NAME",
+  "trade": "ELECTRICAL",
+  "contact": "Your name",
+  "email": "you@example.com",
+  "phone": "",
+  "rates": {
+    "4_core_16mm_electrical_c": null,
+    "3_core_10mm_electrical_c": null,
+    "main_distribution_board": null,
+    "sub_distribution_board": null,
+    "led_office_light_fitting": null,
+    "emergency_exit_light": null,
+    "double_power_outlet": null
+  }
+}

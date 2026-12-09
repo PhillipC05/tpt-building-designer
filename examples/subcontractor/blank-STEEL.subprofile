@@ -1,0 +1,11 @@
+{
+  "version": "1.0",
+  "company": "YOUR COMPANY NAME",
+  "trade": "STEEL",
+  "contact": "Your name",
+  "email": "you@example.com",
+  "phone": "",
+  "rates": {
+    "grade_300_structural_ste": null
+  }
+}

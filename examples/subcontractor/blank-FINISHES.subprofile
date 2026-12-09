@@ -1,0 +1,13 @@
+{
+  "version": "1.0",
+  "company": "YOUR COMPANY NAME",
+  "trade": "FINISHES",
+  "contact": "Your name",
+  "email": "you@example.com",
+  "phone": "",
+  "rates": {
+    "premium_commercial_carpe": null,
+    "600x600_acoustic_ceiling": null,
+    "100mm_stud_partition": null
+  }
+}

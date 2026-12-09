@@ -1,0 +1,12 @@
+{
+  "region": "NZ",
+  "storeys": 12,
+  "buildingWidth": 30,
+  "buildingDepth": 24,
+  "typicalFloorHeight": 3.4,
+  "groundFloorHeight": 4.5,
+  "coreRatio": 0.2,
+  "mechanicalFloorInterval": 12,
+  "latitude": -36.8485,
+  "longitude": 174.7633
+}

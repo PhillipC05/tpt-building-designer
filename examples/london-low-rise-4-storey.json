@@ -1,0 +1,11 @@
+{
+  "region": "UK",
+  "storeys": 4,
+  "buildingWidth": 20,
+  "buildingDepth": 15,
+  "typicalFloorHeight": 3.2,
+  "groundFloorHeight": 4.0,
+  "coreRatio": 0.25,
+  "latitude": 51.5074,
+  "longitude": -0.1278
+}

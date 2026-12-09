@@ -1,0 +1,11 @@
+{
+  "region": "AU",
+  "storeys": 25,
+  "buildingWidth": 35,
+  "buildingDepth": 35,
+  "typicalFloorHeight": 3.6,
+  "groundFloorHeight": 5.0,
+  "coreRatio": 0.2,
+  "latitude": -33.8688,
+  "longitude": 151.2093
+}

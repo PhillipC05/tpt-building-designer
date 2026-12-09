@@ -1,0 +1,17 @@
+{
+  "version": "1.0",
+  "company": "YOUR COMPANY NAME",
+  "trade": "STRUCTURAL",
+  "contact": "Your name",
+  "email": "you@example.com",
+  "phone": "",
+  "rates": {
+    "80mpa_high_performance_c": null,
+    "50mpa_high_strength_conc": null,
+    "32mpa_standard_structura": null,
+    "32mm_deformed_bar": null,
+    "25mm_deformed_bar": null,
+    "20mm_deformed_bar": null,
+    "16mm_deformed_bar": null
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "version": "1.0",
+  "company": "YOUR COMPANY NAME",
+  "trade": "ROOFING",
+  "contact": "Your name",
+  "email": "you@example.com",
+  "phone": "",
+  "rates": {
+    "tpo_waterproof_membrane": null,
+    "150mm_polyiso_roof_insul": null,
+    "custom_aluminium_flashin": null,
+    "roof_drain_outlets": null,
+    "basement_tanking_membran": null
+  }
+}

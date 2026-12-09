@@ -1,0 +1,16 @@
+{
+  "version": "1.0",
+  "company": "YOUR COMPANY NAME",
+  "trade": "FIRE",
+  "contact": "Your name",
+  "email": "you@example.com",
+  "phone": "",
+  "rates": {
+    "65mm_sprinkler_main": null,
+    "concealed_sprinkler_head": null,
+    "smoke_detector": null,
+    "fire_alarm_control_panel": null,
+    "fire_hose_reel": null,
+    "fire_extinguisher_cabine": null
+  }
+}

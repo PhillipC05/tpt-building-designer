@@ -1,0 +1,13 @@
+{
+  "version": "1.0",
+  "company": "YOUR COMPANY NAME",
+  "trade": "FACADE",
+  "contact": "Your name",
+  "email": "you@example.com",
+  "phone": "",
+  "rates": {
+    "double_glazed_igu_10t_16": null,
+    "aluminium_composite_span": null,
+    "180mm_curtain_wall_mulli": null
+  }
+}

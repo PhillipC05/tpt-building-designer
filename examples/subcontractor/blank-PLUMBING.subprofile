@@ -1,0 +1,16 @@
+{
+  "version": "1.0",
+  "company": "YOUR COMPANY NAME",
+  "trade": "PLUMBING",
+  "contact": "Your name",
+  "email": "you@example.com",
+  "phone": "",
+  "rates": {
+    "50mm_copper_pipe": null,
+    "25mm_copper_pipe": null,
+    "100mm_pvc_waste_pipe": null,
+    "100mm_water_main": null,
+    "fire_hydrant_valve": null,
+    "concealed_sprinkler_head": null
+  }
+}

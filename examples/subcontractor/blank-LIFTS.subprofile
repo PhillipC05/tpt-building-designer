@@ -1,0 +1,15 @@
+{
+  "version": "1.0",
+  "company": "YOUR COMPANY NAME",
+  "trade": "LIFTS",
+  "contact": "Your name",
+  "email": "you@example.com",
+  "phone": "",
+  "rates": {
+    "grade_300_structural_ste": null,
+    "1600kg_passenger_lift": null,
+    "2000kg_service_lift": null,
+    "lift_guide_rail": null,
+    "lift_landing_door": null
+  }
+}

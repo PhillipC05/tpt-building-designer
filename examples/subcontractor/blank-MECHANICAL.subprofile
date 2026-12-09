@@ -1,0 +1,16 @@
+{
+  "version": "1.0",
+  "company": "YOUR COMPANY NAME",
+  "trade": "MECHANICAL",
+  "contact": "Your name",
+  "email": "you@example.com",
+  "phone": "",
+  "rates": {
+    "500mm_galvanised_ductwor": null,
+    "100mm_galvanised_ductwor": null,
+    "fan_coil_unit": null,
+    "500kw_water_chiller": null,
+    "air_handling_unit": null,
+    "duct_insulation": null
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "version": "1.0",
+  "company": "YOUR COMPANY NAME",
+  "trade": "GROUNDWORKS",
+  "contact": "Your name",
+  "email": "you@example.com",
+  "phone": "",
+  "rates": {
+    "80mpa_high_performance_c": null,
+    "50mpa_high_strength_conc": null,
+    "32mpa_standard_structura": null,
+    "600mm_diameter_bored_pil": null,
+    "reinforced_pile_cap": null,
+    "bulk_excavation": null,
+    "shotcrete_retaining_wall": null,
+    "site_clearance_topsoil_s": null,
+    "cut_fill_earthworks": null,
+    "mass_fill_compaction": null
+  }
+}

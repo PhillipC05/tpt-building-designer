@@ -5,7 +5,10 @@
  *
  * All API keys are stored in localStorage only — never sent to the TPT server.
  * Four modes: brief interpreter, compliance Q&A, report narrative writer, general chat.
+ * General chat can also call tools (Anthropic only) to read the design and change parameters.
  */
+
+import { TOOL_DEFINITIONS, runTool } from '../core/AssistantTools.js';
 
 export default class AIAssistant {
   static PROVIDERS = {
@@ -219,6 +222,67 @@ If a value cannot be determined from the brief, use the default: storeys=30, bui
     const response = await this._chat(this._history.slice(-10), null, system); // last 10 turns
     this._history.push({ role: 'assistant', content: response });
     return response;
+  }
+
+  /**
+   * General chat where the assistant may read the design and change parameters.
+   * Anthropic only; other providers get a plain reply with no changes.
+   * Changes are applied as they happen, so a failure partway through leaves the
+   * parameters changed so far.
+   *
+   * @returns {Promise<{ text: string, changes: { name: string, value: number }[] }>}
+   */
+  async chatWithTools(userMessage, { maxSteps = 5 } = {}) {
+    if (this.activeProvider !== 'anthropic') {
+      return { text: await this.chat(userMessage), changes: [] };
+    }
+
+    const cfg = this._config.anthropic;
+    const providerDef = AIAssistant.PROVIDERS.anthropic;
+    const model = cfg.model || providerDef.defaultModel;
+    const system = `You are an expert assistant for TPT Building Designer software. Current building context:\n${this._buildingContext()}\n\n` +
+      'You can read the design and change its parameters with tools. Only change a parameter when the user asks for it, ' +
+      'and say what you changed. Be concise and practical.';
+
+    const messages = [...this._history.slice(-10), { role: 'user', content: userMessage }];
+    const changes = [];
+
+    for (let step = 0; step < maxSteps; step++) {
+      const response = await fetch(providerDef.endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...providerDef.authHeader(cfg.apiKey) },
+        body: JSON.stringify({ model, max_tokens: 2048, system, messages, tools: TOOL_DEFINITIONS }),
+      });
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({}));
+        throw new Error(`Anthropic API error ${response.status}: ${err.error?.message || response.statusText}`);
+      }
+      const data = await response.json();
+      const blocks = data.content ?? [];
+
+      if (data.stop_reason !== 'tool_use') {
+        const text = blocks.filter(b => b.type === 'text').map(b => b.text).join('\n').trim();
+        this._history.push({ role: 'user', content: userMessage }, { role: 'assistant', content: text });
+        return { text, changes };
+      }
+
+      messages.push({ role: 'assistant', content: blocks });
+      const results = blocks.filter(b => b.type === 'tool_use').map(block => {
+        const outcome = runTool(this.building, block.name, block.input);
+        if (outcome.ok && block.name === 'set_parameter') {
+          changes.push({ name: outcome.result.updated, value: outcome.result.value });
+        }
+        return {
+          type: 'tool_result',
+          tool_use_id: block.id,
+          content: JSON.stringify(outcome.ok ? outcome.result : { error: outcome.error }),
+          is_error: !outcome.ok,
+        };
+      });
+      messages.push({ role: 'user', content: results });
+    }
+
+    throw new Error(`The assistant did not finish within ${maxSteps} steps`);
   }
 
   clearHistory() {

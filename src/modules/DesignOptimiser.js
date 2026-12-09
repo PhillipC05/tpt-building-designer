@@ -351,7 +351,10 @@ class DesignOptimiser {
         this.comparator.results.rankedOptions.forEach((result, index) => {
           this.population[index].score = result.totalScore;
         });
-      } catch (e) {}
+      } catch (e) {
+        // Comparison failed: keep the scores already on the population and sort those
+        // (a failed comparison should not abort the whole optimisation run)
+      }
 
       this.population.sort((a, b) => b.score - a.score);
 

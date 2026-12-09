@@ -1,3 +1,5 @@
+import { buildBcfArchive, readBcfArchive } from '../core/BcfMarkup.js';
+
 /**
  * TPT Building Designer - BCF (BIM Collaboration Format) Export Engine
  * Phase 18: OpenBIM Interoperability
@@ -143,40 +145,75 @@ class BCFExportEngine {
     ];
   }
 
-  exportBCFMarkup() {
-    return {
-      version: '2.1',
-      project: {
-        name: this.building.parameters.projectName || 'TPT Skyscraper',
-        projectId: this.building.id
-      },
-      issues: this.issues.map(issue => ({
-        guid: issue.guid,
-        title: issue.title,
-        priority: issue.priority,
-        status: issue.status,
-        creation_date: issue.creationDate,
-        author: issue.author,
-        description: issue.description,
-        index: this.issues.indexOf(issue) + 1
-      })),
-      viewpoints: this.viewpoints,
-      comments: this.comments,
-      exportDate: new Date().toISOString(),
-      generator: 'TPT Building Designer 1.0'
-    };
+  /** Each issue as a BCF topic, with the comments made on it. */
+  toBcfTopics() {
+    return this.issues.map(issue => ({
+      guid: issue.guid,
+      title: issue.title,
+      status: issue.status,
+      priority: issue.priority,
+      creationDate: issue.creationDate,
+      author: issue.author,
+      description: issue.description,
+      comments: this.comments
+        .filter(c => c.issueGuid === issue.guid)
+        .map(c => ({ guid: c.guid, author: c.author, date: c.date, text: c.text })),
+    }));
+  }
+
+  /** Build a BCF 2.1 archive (a .bcf zip file) containing every issue. */
+  exportBCF() {
+    return buildBcfArchive({
+      projectId: this.building.id,
+      projectName: this.building.parameters.projectName || 'TPT Skyscraper',
+      topics: this.toBcfTopics(),
+    });
   }
 
   exportToFile() {
-    const bcfData = this.exportBCFMarkup();
-    
     return {
       filename: `TPT_Issues_${new Date().toISOString().split('T')[0]}.bcf`,
-      content: JSON.stringify(bcfData, null, 2),
+      content: this.exportBCF(),
       issueCount: this.issues.length,
       commentCount: this.comments.length,
       viewpointCount: this.viewpoints.length
     };
+  }
+
+  /**
+   * Read a BCF 2.1 file (from this tool or another BIM platform) into this engine.
+   * Topics already present by GUID are skipped. Returns the number of topics imported.
+   */
+  importBCF(buffer) {
+    const { topics } = readBcfArchive(buffer);
+    let imported = 0;
+    for (const topic of topics) {
+      if (this.issues.some(i => i.guid === topic.guid)) continue;
+      const issue = {
+        guid: topic.guid,
+        title: topic.title,
+        description: topic.description,
+        priority: topic.priority,
+        status: topic.status,
+        type: 'ERROR',
+        creationDate: topic.creationDate,
+        author: topic.author,
+        assignee: 'Architect',
+        dueDate: null,
+        tags: [],
+        viewpoints: [],
+        comments: [],
+        location: null,
+        reference: null
+      };
+      this.issues.push(issue);
+      for (const c of topic.comments) {
+        this.comments.push({ guid: c.guid, issueGuid: topic.guid, text: c.text, author: c.author, date: c.date, modifiedDate: null });
+        issue.comments.push(c.guid);
+      }
+      imported++;
+    }
+    return imported;
   }
 
   generateGuid() {

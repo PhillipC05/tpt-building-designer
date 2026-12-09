@@ -16,6 +16,7 @@ import materialsRegistry from './core/MaterialsRegistry.js';
 import { TradePackGenerator } from './output/TradePackGenerator.js';
 import { ReportGenerator } from './output/ReportGenerator.js';
 import { createSkyscraper } from './index.js';
+import { sweepStoreys } from './core/StoreySweep.js';
 
 const HELP = `TPT Skyscraper Designer - command-line report
 
@@ -30,6 +31,7 @@ Options:
                     (default NZ, or the "region" key in --params)
   --out <dir>       folder for exported documents (default ./output)
   --no-reports      print the report only; skip document export
+  --sweep <a:b:c>   compare storey counts a to b in steps of c (cost and carbon per m², lettable area)
   -h, --help        show this help`;
 
 let args;
@@ -42,6 +44,7 @@ try {
       depth: { type: 'string' },
       region: { type: 'string' },
       out: { type: 'string', default: './output' },
+      sweep: { type: 'string' },
       'no-reports': { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
     },
@@ -90,6 +93,42 @@ try {
 }
 materialsRegistry.setRegion(region);
 
+if (args.sweep !== undefined) {
+  printStoreySweep(args.sweep, { parameters: { ...fileParams, ...flagParams }, region });
+  process.exit(0);
+}
+
+function printStoreySweep(spec, { parameters, region }) {
+  const match = /^(\d+):(\d+):(\d+)$/.exec(spec);
+  if (!match) {
+    console.error(`--sweep must look like from:to:step, for example 20:60:5 (got "${spec}")`);
+    process.exit(1);
+  }
+  const [from, to, step] = match.slice(1).map(Number);
+
+  let rows;
+  try {
+    rows = sweepStoreys({ from, to, step, parameters, region });
+  } catch (err) {
+    console.error(`Sweep failed: ${err.message}`);
+    process.exit(1);
+  }
+
+  console.log('\n📈 STOREY SWEEP: cost and embodied carbon per m², against lettable area');
+  console.log('═══════════════════════════════════════════════════════════');
+  console.log(' Storeys   Height(m)   Lettable(m²)   Cost($/m²)   kgCO₂e/m²   Front');
+  for (const r of rows) {
+    console.log(
+      ` ${String(r.storeys).padStart(7)}   ${r.height.toFixed(1).padStart(9)}   ` +
+      `${String(r.lettableArea).padStart(12)}   ${Math.round(r.costPerM2).toString().padStart(10)}   ` +
+      `${r.carbonPerM2.toFixed(1).padStart(10)}   ${r.onFront ? '★' : ''}`
+    );
+  }
+  console.log('\n★ = Pareto-optimal: no other storey count has lower cost per m², lower carbon per m²');
+  console.log('    and more lettable area at the same time. Totals always rise with storeys, so the');
+  console.log('    front uses intensities. The spread between designs is small, so read it as a guide.');
+}
+
 console.log('╔══════════════════════════════════════════════════════════╗');
 console.log('║                TPT SKYSCRAPER DESIGNER                  ║');
 console.log('╚══════════════════════════════════════════════════════════╝');
@@ -127,7 +166,7 @@ console.log('══════════════════════�
 const tradeGenerator = new TradePackGenerator(skyscraper);
 const allPacks = tradeGenerator.generateAllPacks();
 
-Object.entries(allPacks).forEach(([code, pack]) => {
+Object.entries(allPacks).forEach(([_code, pack]) => {
     console.log(` ✅ ${pack.name.padEnd(25)} | ${Object.keys(pack.quantities).length} quantities | ${pack.floorBreakdown.length} floors`);
 });
 
@@ -332,7 +371,7 @@ if (!budgetStatus.error) {
 console.log('\n🌍 CLIMATE SCENARIO MODELLER:');
 console.log('═══════════════════════════════════════════════════════════');
 const climateReport = skyscraper.climateScenarios.getReportTable();
-Object.entries(climateReport.scenarios).forEach(([key, s]) => {
+Object.entries(climateReport.scenarios).forEach(([_key, s]) => {
   console.log(` ${s.label.padEnd(22)}: ${s.totalOperationalCarbonTCO2e.toLocaleString()} tCO₂e operational over 100yr`);
 });
 console.log(` Climate risk:          ${climateReport.summary.recommendation.split('—')[0].trim()}`);

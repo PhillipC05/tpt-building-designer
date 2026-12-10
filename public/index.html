@@ -70,52 +70,7 @@
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1" data-tip="Sets the building code, wind/seismic factors and pricing used for costs.">Region <span class="help-icon">?</span></label>
                 <select id="param-region" class="param-input">
-                    <optgroup label="Oceania">
-                        <option value="NZ">New Zealand</option>
-                        <option value="AU">Australia</option>
-                        <option value="PG">Papua New Guinea</option>
-                        <option value="FJ">Fiji</option>
-                    </optgroup>
-                    <optgroup label="North America">
-                        <option value="US">United States</option>
-                        <option value="CA">Canada</option>
-                        <option value="MX">Mexico</option>
-                    </optgroup>
-                    <optgroup label="Europe">
-                        <option value="UK">United Kingdom</option>
-                        <option value="DE">Germany</option>
-                        <option value="FR">France</option>
-                        <option value="NL">Netherlands</option>
-                        <option value="ES">Spain</option>
-                        <option value="IT">Italy</option>
-                        <option value="PL">Poland</option>
-                        <option value="SE">Sweden</option>
-                    </optgroup>
-                    <optgroup label="Asia">
-                        <option value="JP">Japan</option>
-                        <option value="CN">China</option>
-                        <option value="KR">South Korea</option>
-                        <option value="SG">Singapore</option>
-                        <option value="HK">Hong Kong</option>
-                        <option value="IN">India</option>
-                        <option value="MY">Malaysia</option>
-                        <option value="TH">Thailand</option>
-                    </optgroup>
-                    <optgroup label="Middle East">
-                        <option value="AE">United Arab Emirates</option>
-                        <option value="SA">Saudi Arabia</option>
-                        <option value="QA">Qatar</option>
-                    </optgroup>
-                    <optgroup label="South America">
-                        <option value="BR">Brazil</option>
-                        <option value="AR">Argentina</option>
-                        <option value="CL">Chile</option>
-                    </optgroup>
-                    <optgroup label="Africa">
-                        <option value="ZA">South Africa</option>
-                        <option value="NG">Nigeria</option>
-                        <option value="KE">Kenya</option>
-                    </optgroup>
+                    <!-- options are built from the region catalogue (src/regions) by the script below -->
                 </select>
             </div>
                         </div>
@@ -316,16 +271,27 @@
                                 <input type="file" id="site-data-file" accept=".geojson,.json,application/geo+json" class="text-xs w-full">
                                 <div id="site-data-status" class="text-xs text-gray-500">No site file loaded: built-in default assumptions apply</div>
                                 <div id="site-data-check" class="text-xs bg-amber-50 border border-amber-200 rounded p-2 hidden"></div>
+                                <label class="block space-y-1 text-xs" data-tip="Where the building sits on the parcel. Best position searches the whole parcel for a place that keeps the setbacks clear. Centred uses the parcel centroid, which can sit close to an irregular boundary. Offset places the footprint at the east and north distances you enter.">Footprint position <span class="help-icon">?</span>
+                                    <select id="site-placement" class="param-input">
+                                        <option value="best">Best position on parcel</option>
+                                        <option value="centre">Centred on parcel</option>
+                                        <option value="offset">Offset from centre</option>
+                                    </select>
+                                </label>
+                                <div id="site-offset" class="hidden grid grid-cols-2 gap-2 text-xs">
+                                    <label class="space-y-1">East of centre (m)<input type="number" id="site-offset-e" class="param-input" step="any" value="0"></label>
+                                    <label class="space-y-1">North of centre (m)<input type="number" id="site-offset-n" class="param-input" step="any" value="0"></label>
+                                </div>
                                 <details class="pt-1">
                                     <summary class="text-xs text-gray-600 cursor-pointer">Assumptions (used where the site file has no value)</summary>
-                                    <p class="text-xs text-gray-500 mt-1">These are starting values, not district-plan limits. Check them against the council's planning maps.</p>
+                                    <p class="text-xs text-gray-500 mt-1">Starting values for the selected region. They are not planning law: check them against the local council's maps. Regions without defaults start empty.</p>
                                     <div class="grid grid-cols-2 gap-2 mt-2 text-xs">
                                         <label class="space-y-1" data-tip="Highest permitted height in metres. Leave empty for no height check.">Height limit (m)<input type="number" id="as-height" class="param-input" min="1" step="any" placeholder="none"></label>
                                         <label class="space-y-1" data-tip="Parcel width in metres, used for the footprint check. Leave empty if unknown.">Parcel width (m)<input type="number" id="as-parcel-w" class="param-input" min="1" step="any" placeholder="unknown"></label>
-                                        <label class="space-y-1" data-tip="Minimum distance from the front boundary, in metres.">Front setback (m)<input type="number" id="as-front" class="param-input" min="0" step="any"></label>
+                                        <label class="space-y-1" data-tip="Minimum distance from the front boundary, in metres.">Front setback (m)<input type="number" id="as-front" class="param-input" min="0" step="any" placeholder="none"></label>
                                         <label class="space-y-1" data-tip="Parcel depth in metres, used for the footprint check. Leave empty if unknown.">Parcel depth (m)<input type="number" id="as-parcel-d" class="param-input" min="1" step="any" placeholder="unknown"></label>
-                                        <label class="space-y-1" data-tip="Minimum distance from each side boundary, in metres.">Side setback (m)<input type="number" id="as-side" class="param-input" min="0" step="any"></label>
-                                        <label class="space-y-1" data-tip="Minimum distance from the rear boundary, in metres.">Rear setback (m)<input type="number" id="as-rear" class="param-input" min="0" step="any"></label>
+                                        <label class="space-y-1" data-tip="Minimum distance from each side boundary, in metres.">Side setback (m)<input type="number" id="as-side" class="param-input" min="0" step="any" placeholder="none"></label>
+                                        <label class="space-y-1" data-tip="Minimum distance from the rear boundary, in metres.">Rear setback (m)<input type="number" id="as-rear" class="param-input" min="0" step="any" placeholder="none"></label>
                                     </div>
                                 </details>
                             </div>
@@ -497,6 +463,28 @@
         import skyscraper from '../src/index.js';
         import { ThreeDViewer } from '../src/modules/ThreeDViewer.js';
         import { RenderingEngine } from '../src/modules/RenderingEngine.js';
+        import { list as listRegions } from '../src/regions/index.js';
+
+        // Region dropdown: built from the region catalogue, grouped by continent
+        (function buildRegionSelect() {
+            const select = document.getElementById('param-region');
+            const groups = new Map();
+            for (const r of listRegions()) {
+                if (!groups.has(r.continent)) groups.set(r.continent, []);
+                groups.get(r.continent).push(r);
+            }
+            for (const [continent, regions] of groups) {
+                const group = document.createElement('optgroup');
+                group.label = continent;
+                for (const r of regions) {
+                    const option = document.createElement('option');
+                    option.value = r.code;
+                    option.textContent = r.name;
+                    group.appendChild(option);
+                }
+                select.appendChild(group);
+            }
+        })();
 
         // ── localStorage persistence helpers ──────────────────────────────
         const STORAGE_KEY = 'tpt_building_params';
@@ -561,7 +549,10 @@
                 document.getElementById('param-coreRatio').value = params.coreRatio;
                 document.getElementById('coreRatioValue').textContent = `${Math.round(params.coreRatio * 100)}%`;
             }
-            if (params.region)            document.getElementById('param-region').value = params.region;
+            if (params.region) {
+                document.getElementById('param-region').value = params.region;
+                document.getElementById('param-region').dispatchEvent(new Event('change'));
+            }
         }
 
         // ── Versions tab: list, load, delete and download saved versions ──
@@ -1755,6 +1746,7 @@
             document.getElementById('param-coreRatio').value = preset.coreRatio;
             document.getElementById('coreRatioValue').textContent = `${Math.round(preset.coreRatio * 100)}%`;
             document.getElementById('param-region').value = preset.region;
+            document.getElementById('param-region').dispatchEvent(new Event('change'));
 
             // Apply parameters
             skyscraper.updateParameters(preset);
@@ -2001,7 +1993,7 @@
             if (r.lookup.windLoadFactor !== null) factors.push(`wind factor ${r.lookup.windLoadFactor}`);
             const basis = fileLoaded
                 ? (r.assumed.length ? `<div class="mt-1">Assumed (no site file value): ${r.assumed.join(', ')}.</div>` : '')
-                : '<div class="mt-1">No site file loaded. Checked against the built-in assumptions.</div>';
+                : `<div class="mt-1">No site file loaded. Checked against the ${escapeHtml(imp.region)} assumptions.</div>`;
             el.innerHTML = `<strong>${headline}</strong>${items ? `<ul class="list-disc ml-4">${items}</ul>` : ''}${
                 notes ? `<ul class="list-disc ml-4">${notes}</ul>` : ''}${basis}${
                 factors.length ? `<div class="mt-1">Site factors: ${factors.join(', ')}. Press Update Building Model to apply them to the structural results.</div>` : ''}`;
@@ -2021,11 +2013,43 @@
             const a = skyscraper.siteData.assumptions;
             return {
                 'as-height': a.heightLimitM, 'as-parcel-w': a.parcelWidthM, 'as-parcel-d': a.parcelDepthM,
-                'as-front': a.setbacks.front, 'as-side': a.setbacks.side, 'as-rear': a.setbacks.rear,
+                'as-front': a.setbacks?.front, 'as-side': a.setbacks?.side, 'as-rear': a.setbacks?.rear,
             };
         };
-        for (const [id, value] of Object.entries(currentAssumptionValues())) {
-            document.getElementById(id).value = value ?? '';
+        function fillAssumptionFields() {
+            for (const [id, value] of Object.entries(currentAssumptionValues())) {
+                document.getElementById(id).value = value ?? '';
+            }
+        }
+        fillAssumptionFields();
+        // The region drives the assumptions. Switching region discards edited values for the old one.
+        function syncSiteRegion() {
+            const imp = skyscraper.siteData;
+            const region = document.getElementById('param-region').value;
+            if (imp.region === region) return;
+            imp.setRegion(region);
+            fillAssumptionFields();
+            if (imp.site) runSiteCheck(imp.site.lat, imp.site.lng);
+        }
+        document.getElementById('param-region').addEventListener('change', syncSiteRegion);
+        // Footprint position
+        function applyPlacement() {
+            const mode = document.getElementById('site-placement').value;
+            document.getElementById('site-offset').classList.toggle('hidden', mode !== 'offset');
+            try {
+                skyscraper.siteData.setPlacement({
+                    mode,
+                    eastM: Number(document.getElementById('site-offset-e').value || 0),
+                    northM: Number(document.getElementById('site-offset-n').value || 0),
+                });
+            } catch (err) {
+                toast(`Placement not applied: ${err.message}`, 'error', 6000);
+                return;
+            }
+            if (skyscraper.siteData.site) runSiteCheck(skyscraper.siteData.site.lat, skyscraper.siteData.site.lng);
+        }
+        for (const id of ['site-placement', 'site-offset-e', 'site-offset-n']) {
+            document.getElementById(id).addEventListener('change', applyPlacement);
         }
         for (const [id, toPatch] of Object.entries(ASSUMPTION_FIELDS)) {
             document.getElementById(id).addEventListener('change', (e) => {
@@ -2063,6 +2087,7 @@
                 toast(`Site data rejected: ${err.message}`, 'error', 6000);
             }
         });
+        syncSiteRegion();
     </script>
 </body>
 </html>

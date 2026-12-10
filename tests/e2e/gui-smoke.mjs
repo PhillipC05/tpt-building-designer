@@ -127,6 +127,15 @@ try {
     if (value !== '') throw new Error(`invalid height was kept as "${value}"`);
   });
 
+  await check('changing region resets assumptions to that region\'s defaults', async () => {
+    await page.selectOption('#param-region', 'AU');
+    await page.waitForFunction(() => document.getElementById('as-front').value === '', null, { timeout: 5000 });
+    const side = await page.inputValue('#as-side');
+    if (side !== '') throw new Error(`AU side setback is "${side}", expected empty (no AU defaults)`);
+    await page.selectOption('#param-region', 'NZ');
+    await page.waitForFunction(() => document.getElementById('as-front').value === '8', null, { timeout: 5000 });
+  });
+
   await check('carbon budget preset updates the budget status', async () => {
     await page.click('[data-preset="NZ_PATHWAY"]');
     await page.waitForFunction(() => /tCO₂e/.test(document.getElementById('carbon-budget-status').textContent), null, { timeout: 15000 });
@@ -138,6 +147,17 @@ try {
     const rows = await page.locator('#tradePackModal tbody tr').count();
     if (rows === 0) throw new Error('modal rendered with no line items');
     await page.click('#closeTradeModal');
+  });
+
+  await check('a region outside the standards table (Japan) still produces a trade report', async () => {
+    // Before the region catalogue the server rejected every GUI region except the 12 with standards data
+    await page.selectOption('#param-region', 'JP');
+    await page.click('[data-trade="STRUCTURAL"]');
+    await page.waitForSelector('#tradePackModal', { timeout: 20000 });
+    const rows = await page.locator('#tradePackModal tbody tr').count();
+    if (rows === 0) throw new Error('modal rendered with no line items for JP');
+    await page.click('#closeTradeModal');
+    await page.selectOption('#param-region', 'NZ');
   });
 
   await check('every trade report button produces a report', async () => {

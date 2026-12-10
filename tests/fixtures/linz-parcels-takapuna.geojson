@@ -1,6 +1,6 @@
 {
   "type": "FeatureCollection",
-  "attribution": "Parcel outlines: LINZ NZ Property Boundaries (queried from the LINZ ArcGIS service). Setbacks are test values of 5 m, not plan values.",
+  "attribution": "Sourced from LINZ. CC BY 4.0. Parcel outlines for site checks only; they are not a survey and not legal boundaries. Setbacks are test values of 5 m, not plan values.",
   "features": [
     {
       "type": "Feature",

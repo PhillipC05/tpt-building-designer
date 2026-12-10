@@ -1,39 +1,64 @@
 /**
- * Site-specific planning and hazard data.
+ * Site-specific planning and hazard data, for any region.
  *
  * Data comes from two places, and a value from a site file always wins:
  *
  *  1. A user-supplied GeoJSON file (nothing is fetched over the network). A FeatureCollection of
- *     Polygon features, coordinates in [longitude, latitude] order, with one of three kinds:
+ *     Polygon or MultiPolygon features, coordinates in [longitude, latitude] order, with one of three kinds:
  *
  *       height_limit  properties.maxHeightM              highest permitted building height (m)
- *       parcel        properties.frontSetbackM,          minimum distances from the boundary (m);
- *                     properties.sideSetbackM,           the parcel is treated as a rectangle
- *                     properties.rearSetbackM            spanning its bounding box
- *       hazard        properties.seismicZoneFactor       site hazard factors (NZS 1170.5 Z and/or
- *                     properties.windLoadFactor          a wind regional factor)
+ *       parcel        properties.frontSetbackM,          minimum distances from the boundary (m).
+ *                     properties.sideSetbackM,           The parcel outline is used for the footprint check.
+ *                     properties.rearSetbackM
+ *       hazard        properties.seismicZoneFactor       site hazard factors (for example NZS 1170.5 Z,
+ *                     properties.windLoadFactor          or a wind regional factor)
  *
  *     Only outer rings are used. Where several features of one kind contain a location, the most
  *     restrictive value wins (lowest height limit, largest setbacks, highest hazard factors).
  *
- *  2. Built-in assumptions (DEFAULT_ASSUMPTIONS, editable with setAssumptions). These are NOT
- *     district-plan values. They apply wherever the site file has no value, and every result says
- *     which values were assumed.
+ *  2. Built-in assumptions, by region (siteDefaults in the region catalogue, src/regions). These are NOT planning law. They are starting
+ *     values that apply wherever the site file has no value, and every result says which values were
+ *     assumed. A region with no entry starts with no assumed setbacks or height limit. NZ is the first
+ *     region with defaults.
+ *
+ * Footprint placement (setPlacement): 'best' searches the parcel for any position that fits the footprint
+ * with the setbacks clear (default); 'centre' centres it on the parcel centroid; 'offset' places it at a
+ * given east/north distance from the centroid.
+ *
+ * Setbacks are applied all round, using the largest of front, side and rear, because the data does not say
+ * which edge is the frontage.
  */
+
+import standardsRegistry from '../core/StandardsRegistry.js';
+import { has as regionHas, resolve as resolveRegion } from '../regions/index.js';
 
 const KINDS = ['height_limit', 'parcel', 'hazard'];
 const FACTOR_LIMITS = { seismicZoneFactor: [0, 1], windLoadFactor: [0, 3] };
 const SETBACK_KEYS = ['front', 'side', 'rear'];
+const PLACEMENT_MODES = ['best', 'centre', 'offset'];
 const METRES_PER_DEG_LAT = 110540;
 const METRES_PER_DEG_LNG_AT_EQUATOR = 111320;
+const SAMPLE_STEP_M = 0.5;
+const SEARCH_STEP_M = 2;
 
-/** Starting values for a site with no file. Setbacks match CodeComplianceChecker's defaults. */
-export const DEFAULT_ASSUMPTIONS = Object.freeze({
-  heightLimitM: null,
-  setbacks: Object.freeze({ front: 8, side: 5, rear: 6 }),
-  parcelWidthM: null,
-  parcelDepthM: null,
-});
+/** Region used when a building does not name one. */
+export const DEFAULT_REGION = 'NZ';
+
+/**
+ * Starting values for a region, from its `siteDefaults` in the region catalogue (src/regions). A region with
+ * none, or an unknown region, gets no assumed setbacks or height limit, so checks report the data as missing.
+ * Returns a fresh copy.
+ */
+export function defaultAssumptionsFor(region) {
+  const code = region ?? DEFAULT_REGION;
+  const d = (regionHas(code) ? resolveRegion(code).siteDefaults?.value : null) ?? {};
+  return {
+    heightLimitM: d.heightLimitM ?? null,
+    setbacks: d.setbacks ? { ...d.setbacks } : null,
+    parcelWidthM: d.parcelWidthM ?? null,
+    parcelDepthM: d.parcelDepthM ?? null,
+  };
+}
 
 export class SiteDataError extends Error {}
 
@@ -91,7 +116,7 @@ function metricRings(rings, origin) {
   return rings.map(ring => ring.map(([lng, lat]) => [(lng - origin.lng) * mPerDegLng, (lat - origin.lat) * METRES_PER_DEG_LAT]));
 }
 
-/** Area centroid of a ring of [x, y] points (closed ring). Falls back to the vertex average for degenerate rings. */
+/** Area centroid of a closed ring of [x, y] points. Falls back to the vertex average for degenerate rings. */
 function areaCentroid(ring) {
   let twiceArea = 0, cx = 0, cy = 0;
   for (let i = 0; i < ring.length - 1; i++) {
@@ -125,13 +150,27 @@ function distanceToSegment(px, py, ax, ay, bx, by) {
 }
 
 /**
- * Does a centred footprint (half-width, half-depth in metres) fit inside the parcel rings with the
- * required clearance? The footprint perimeter is sampled every SAMPLE_STEP_M metres. It must lie inside
- * the parcel, stay at least 'required' metres from every boundary, and no boundary vertex may fall
- * inside it (which would mean a notch or an intrusion).
+ * Parcel rings in a metric frame whose origin is the parcel centroid (the centroid of its largest part).
  */
-const SAMPLE_STEP_M = 0.5;
-export function footprintFit(rings, halfW, halfD, required) {
+function parcelFrame(parcelRings) {
+  const all = parcelRings.flat();
+  const origin = {
+    lng: all.reduce((s, p) => s + p[0], 0) / all.length,
+    lat: all.reduce((s, p) => s + p[1], 0) / all.length,
+  };
+  const metric = metricRings(parcelRings, origin);
+  const largest = metric.reduce((best, r) => (Math.abs(ringArea(r)) > Math.abs(ringArea(best)) ? r : best), metric[0]);
+  const c = areaCentroid(largest);
+  return metric.map(r => r.map(([x, y]) => [x - c.x, y - c.y]));
+}
+
+/**
+ * Does a footprint of half-width halfW and half-depth halfD, centred at 'at' (metres in the parcel frame),
+ * fit inside the parcel rings with the required clearance? The perimeter is sampled every SAMPLE_STEP_M
+ * metres. It must lie inside the parcel, stay at least 'required' metres from every boundary, and no
+ * boundary vertex may fall inside it (which would mean a notch or an intrusion).
+ */
+export function footprintFit(rings, halfW, halfD, required, at = { x: 0, y: 0 }) {
   const edges = [];
   for (const ring of rings) for (let i = 0; i < ring.length - 1; i++) edges.push([ring[i], ring[i + 1]]);
   const corners = [[-halfW, -halfD], [halfW, -halfD], [halfW, halfD], [-halfW, halfD]];
@@ -140,7 +179,7 @@ export function footprintFit(rings, halfW, halfD, required) {
     const [ax, ay] = corners[k];
     const [bx, by] = corners[(k + 1) % 4];
     const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / SAMPLE_STEP_M));
-    for (let j = 0; j < n; j++) perimeter.push([ax + ((bx - ax) * j) / n, ay + ((by - ay) * j) / n]);
+    for (let j = 0; j < n; j++) perimeter.push([at.x + ax + ((bx - ax) * j) / n, at.y + ay + ((by - ay) * j) / n]);
   }
 
   let clearance = Infinity;
@@ -152,7 +191,7 @@ export function footprintFit(rings, halfW, halfD, required) {
   }
   for (const ring of rings) {
     for (const [x, y] of ring) {
-      if (Math.abs(x) < halfW && Math.abs(y) < halfD) return { fits: false, outside: false, clearance: 0, required };
+      if (Math.abs(x - at.x) < halfW && Math.abs(y - at.y) < halfD) return { fits: false, outside: false, clearance: 0, required };
     }
   }
   return { fits: clearance >= required, outside: false, clearance, required };
@@ -161,38 +200,75 @@ export function footprintFit(rings, halfW, halfD, required) {
 export default class SiteDataImporter {
   constructor(building) {
     this.building = building;
+    this.region = building?.parameters?.region ?? standardsRegistry.currentRegion ?? DEFAULT_REGION;
     this.features = [];
     this.source = null;
     this.site = null;
-    this.assumptions = {
-      heightLimitM: DEFAULT_ASSUMPTIONS.heightLimitM,
-      setbacks: { ...DEFAULT_ASSUMPTIONS.setbacks },
-      parcelWidthM: DEFAULT_ASSUMPTIONS.parcelWidthM,
-      parcelDepthM: DEFAULT_ASSUMPTIONS.parcelDepthM,
-    };
+    this.assumptions = defaultAssumptionsFor(this.region);
+    this.placement = { mode: 'best', eastM: 0, northM: 0 };
+  }
+
+  /** Regional wind or seismic factor for this importer's region. Does not change the registry's region. */
+  regionalFactor(key) {
+    return standardsRegistry.getRegionalFactorFor(this.region, key);
+  }
+
+  /** Use the built-in assumptions for a region, discarding edits. */
+  setRegion(region) {
+    this.region = region ?? DEFAULT_REGION;
+    this.assumptions = defaultAssumptionsFor(this.region);
+    return this.getAssumptions();
+  }
+
+  getAssumptions() {
+    return { ...this.assumptions, setbacks: this.assumptions.setbacks ? { ...this.assumptions.setbacks } : null };
   }
 
   /**
-   * Replace the assumptions. Pass only the fields to change. null means "no value" for the
-   * height limit and parcel size. Throws SiteDataError and changes nothing if a value is invalid.
+   * Change assumptions. Pass only the fields to change. null clears the height limit or parcel size.
+   * Setbacks are all or nothing: pass all three, or null to clear them. Throws SiteDataError and changes
+   * nothing if a value is invalid.
    */
   setAssumptions(next = {}) {
-    const a = { ...this.assumptions, ...next, setbacks: { ...this.assumptions.setbacks, ...(next.setbacks || {}) } };
+    const cur = this.assumptions;
+    let setbacks = cur.setbacks;
+    if ('setbacks' in next) {
+      if (next.setbacks === null) {
+        setbacks = null;
+      } else {
+        const merged = { ...(cur.setbacks || {}), ...next.setbacks };
+        for (const key of SETBACK_KEYS) {
+          if (!isFiniteNumber(merged[key])) {
+            throw new SiteDataError('enter all three setbacks (front, side and rear), or clear them');
+          }
+          if (merged[key] < 0) throw new SiteDataError(`${key} setback must be zero or a positive number`);
+        }
+        setbacks = { front: merged.front, side: merged.side, rear: merged.rear };
+      }
+    }
+    const a = {
+      heightLimitM: 'heightLimitM' in next ? next.heightLimitM : cur.heightLimitM,
+      parcelWidthM: 'parcelWidthM' in next ? next.parcelWidthM : cur.parcelWidthM,
+      parcelDepthM: 'parcelDepthM' in next ? next.parcelDepthM : cur.parcelDepthM,
+    };
     if (!isNullOrPositive(a.heightLimitM)) throw new SiteDataError('height limit must be empty or a positive number');
     if (!isNullOrPositive(a.parcelWidthM)) throw new SiteDataError('parcel width must be empty or a positive number');
     if (!isNullOrPositive(a.parcelDepthM)) throw new SiteDataError('parcel depth must be empty or a positive number');
-    for (const key of SETBACK_KEYS) {
-      if (!isFiniteNumber(a.setbacks[key]) || a.setbacks[key] < 0) {
-        throw new SiteDataError(`${key} setback must be zero or a positive number`);
-      }
+    this.assumptions = { ...a, setbacks };
+    return this.getAssumptions();
+  }
+
+  /**
+   * Where the footprint sits on the parcel. mode: 'best' (search), 'centre', or 'offset' (eastM, northM
+   * from the parcel centroid, in metres).
+   */
+  setPlacement({ mode, eastM = 0, northM = 0 } = {}) {
+    if (!PLACEMENT_MODES.includes(mode)) throw new SiteDataError(`placement must be one of ${PLACEMENT_MODES.join(', ')}`);
+    if (mode === 'offset' && (!isFiniteNumber(eastM) || !isFiniteNumber(northM))) {
+      throw new SiteDataError('offset needs numeric east and north distances in metres');
     }
-    this.assumptions = {
-      heightLimitM: a.heightLimitM,
-      setbacks: { front: a.setbacks.front, side: a.setbacks.side, rear: a.setbacks.rear },
-      parcelWidthM: a.parcelWidthM,
-      parcelDepthM: a.parcelDepthM,
-    };
-    return { ...this.assumptions, setbacks: { ...this.assumptions.setbacks } };
+    this.placement = { mode, eastM: mode === 'offset' ? eastM : 0, northM: mode === 'offset' ? northM : 0 };
+    return { ...this.placement };
   }
 
   /**
@@ -287,7 +363,6 @@ export default class SiteDataImporter {
       factors[key] = values.length ? Math.max(...values) : null;
     }
 
-    // Height limit
     let heightLimitM = null;
     let heightSource = null;
     if (heights.length) {
@@ -298,9 +373,8 @@ export default class SiteDataImporter {
       heightSource = 'assumed';
     }
 
-    // Setbacks and parcel size
-    let setbacks;
-    let setbacksSource;
+    let setbacks = null;
+    let setbacksSource = null;
     let parcelSize = null;
     let parcelSource = null;
     if (parcels.length) {
@@ -313,8 +387,10 @@ export default class SiteDataImporter {
       parcelSize = ringSizeMetres(parcels[0].rings.flat());
       parcelSource = 'file';
     } else {
-      setbacks = { ...this.assumptions.setbacks };
-      setbacksSource = 'assumed';
+      if (this.assumptions.setbacks) {
+        setbacks = { ...this.assumptions.setbacks };
+        setbacksSource = 'assumed';
+      }
       if (this.assumptions.parcelWidthM !== null && this.assumptions.parcelDepthM !== null) {
         parcelSize = { width: this.assumptions.parcelWidthM, depth: this.assumptions.parcelDepthM };
         parcelSource = 'assumed';
@@ -347,11 +423,42 @@ export default class SiteDataImporter {
   }
 
   /**
-   * Compare the current building with the site data. The footprint is assumed centred on a
-   * rectangular parcel (its bounding box is used).
+   * Fit the footprint to a parcel outline. Returns { placedAt, fit } where placedAt is the footprint
+   * centre in metres from the parcel centroid (null if no position fits in 'best' mode).
+   */
+  _placeOnParcel(rings, halfW, halfD, required) {
+    const { mode, eastM, northM } = this.placement;
+    if (mode === 'centre') {
+      return { placedAt: { east: 0, north: 0 }, fit: footprintFit(rings, halfW, halfD, required) };
+    }
+    if (mode === 'offset') {
+      return { placedAt: { east: eastM, north: northM }, fit: footprintFit(rings, halfW, halfD, required, { x: eastM, y: northM }) };
+    }
+
+    // best: search a grid over the parcel's bounding box for the position with the most clearance
+    const pts = rings.flat();
+    const minX = Math.min(...pts.map(p => p[0])), maxX = Math.max(...pts.map(p => p[0]));
+    const minY = Math.min(...pts.map(p => p[1])), maxY = Math.max(...pts.map(p => p[1]));
+    const step = Math.max(SEARCH_STEP_M, Math.max(maxX - minX, maxY - minY) / 100);
+    let best = null;
+    for (let x = minX; x <= maxX; x += step) {
+      for (let y = minY; y <= maxY; y += step) {
+        const fit = footprintFit(rings, halfW, halfD, required, { x, y });
+        if (fit.fits && (best === null || fit.clearance > best.fit.clearance)) {
+          best = { placedAt: { east: x, north: y }, fit };
+        }
+      }
+    }
+    if (best === null) return { placedAt: null, fit: { fits: false, outside: false, clearance: 0, required } };
+    // Re-check the chosen position at full sampling resolution
+    return { placedAt: best.placedAt, fit: footprintFit(rings, halfW, halfD, required, { x: best.placedAt.east, y: best.placedAt.north }) };
+  }
+
+  /**
+   * Compare the current building with the site data.
    * Returns { status: 'compliant' | 'breach', issues, notes, assumed, lookup }.
    *  - issues: limits that the building breaches
-   *  - notes: checks that could not run (for example, parcel size unknown)
+   *  - notes: checks that could not run, and what was assumed (for example, parcel size unknown)
    *  - assumed: which values came from the built-in assumptions, not the site file
    */
   checkMassing() {
@@ -375,34 +482,30 @@ export default class SiteDataImporter {
     if (this.features.some(f => f.kind === 'parcel') && !found.parcelRings) {
       notes.push('No parcel in the site file covers this location, so the setbacks are the assumed values.');
     }
-
     if (found.heightLimitM === null) {
       notes.push('No height limit in the site data. The zone height applies and is not in the data, so the height check is not run.');
     }
 
-    if (found.parcelRings) {
-      const bw = this.building.parameters.buildingWidth;
-      const bd = this.building.parameters.buildingDepth;
+    const bw = this.building.parameters.buildingWidth;
+    const bd = this.building.parameters.buildingDepth;
+
+    if (found.parcelRings && found.setbacks) {
       const required = Math.max(found.setbacks.front, found.setbacks.side, found.setbacks.rear);
-      const origin = { lng: 0, lat: 0 };
-      const all = found.parcelRings.flat();
-      origin.lng = all.reduce((s, p) => s + p[0], 0) / all.length;
-      origin.lat = all.reduce((s, p) => s + p[1], 0) / all.length;
-      const rings = metricRings(found.parcelRings, origin);
-      const largest = rings.reduce((best, r) => (Math.abs(ringArea(r)) > Math.abs(ringArea(best)) ? r : best), rings[0]);
-      const c = areaCentroid(largest);
-      const centred = rings.map(r => r.map(([x, y]) => [x - c.x, y - c.y]));
-      const fit = footprintFit(centred, bw / 2, bd / 2, required);
-      if (fit.outside) {
-        issues.push(`Footprint ${bw} x ${bd} m does not fit inside the parcel when centred on it`);
+      const rings = parcelFrame(found.parcelRings);
+      const { placedAt, fit } = this._placeOnParcel(rings, bw / 2, bd / 2, required);
+      const where = this.placement.mode === 'best' ? 'anywhere on the parcel' : this.placement.mode === 'centre' ? 'when centred on the parcel' : 'at the chosen position';
+      if (placedAt === null) {
+        issues.push(`Footprint ${bw} x ${bd} m does not fit inside the parcel at any position, with a ${required} m setback`);
+      } else if (fit.outside) {
+        issues.push(`Footprint ${bw} x ${bd} m does not fit inside the parcel ${where}`);
       } else if (!fit.fits) {
         issues.push(`Footprint comes within ${fit.clearance.toFixed(1)} m of the parcel boundary; ${required} m setback required`);
+      } else if (this.placement.mode === 'best') {
+        notes.push(`Best position: ${placedAt.east.toFixed(1)} m east and ${placedAt.north.toFixed(1)} m north of the parcel centroid, ${fit.clearance.toFixed(1)} m clear of the boundary.`);
       }
-      notes.push(`Setbacks applied as ${required} m all round, because the frontage is not in the data. The footprint is centred on the parcel centroid.`);
-    } else if (found.parcelSize) {
+      notes.push(`Setbacks applied as ${required} m all round, because the frontage is not in the data.`);
+    } else if (found.parcelSize && found.setbacks) {
       const { width: pw, depth: pd } = found.parcelSize;
-      const bw = this.building.parameters.buildingWidth;
-      const bd = this.building.parameters.buildingDepth;
       const availW = pw - 2 * found.setbacks.side;
       const availD = pd - found.setbacks.front - found.setbacks.rear;
       if (bw > availW) {
@@ -411,6 +514,8 @@ export default class SiteDataImporter {
       if (bd > availD) {
         issues.push(`Depth ${bd} m exceeds the ${availD.toFixed(1)} m available after front and rear setbacks`);
       }
+    } else if (!found.setbacks) {
+      notes.push(`No setback values for ${this.region}. Enter front, side and rear setbacks, or load a site file with parcels.`);
     } else {
       notes.push('Setback check not run: parcel size is unknown. Enter the parcel width and depth, or load a site file.');
     }

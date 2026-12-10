@@ -6,6 +6,8 @@
  * Supports NZS, AS, and international building codes
  */
 
+import { complianceTable } from '../regions/index.js';
+
 class CodeComplianceChecker {
   constructor(buildingModel) {
     this.building = buildingModel;
@@ -15,89 +17,8 @@ class CodeComplianceChecker {
     this.selectedCountry = 'NZ';
     this.selectedState = null;
     
-    this.regionalStandards = {
-      'NZ': {
-        name: 'New Zealand',
-        codes: ['NZS 4121', 'NZS 1170', 'NZBC'],
-        requirements: {
-          minDoorWidth: 0.85,
-          maxStepRise: 0.18,
-          minCorridorWidth: 1.2,
-          minStairWidth: 1.1,
-          maxTravelDistance: 25,
-          minWindowRatio: 0.1,
-          minVentRatio: 0.05,
-          maxFacadeUValue: 2.0,
-          toiletOccupantRatio: 50,
-          defaultMaxHeight: 60,
-          defaultMaxFAR: 5
-        },
-        states: null
-      },
-      'AU': {
-        name: 'Australia',
-        codes: ['AS 1428', 'AS 1170', 'BCA'],
-        requirements: {
-          minDoorWidth: 0.85,
-          maxStepRise: 0.19,
-          minCorridorWidth: 1.0,
-          minStairWidth: 1.0,
-          maxTravelDistance: 30,
-          minWindowRatio: 0.08,
-          minVentRatio: 0.05,
-          maxFacadeUValue: 2.8,
-          toiletOccupantRatio: 50,
-          defaultMaxHeight: 45,
-          defaultMaxFAR: 4
-        },
-        states: {
-          'NSW': { name: 'New South Wales', overrides: { maxTravelDistance: 25, defaultMaxHeight: 55 } },
-          'VIC': { name: 'Victoria', overrides: { minCorridorWidth: 1.2, defaultMaxHeight: 38 } },
-          'QLD': { name: 'Queensland', overrides: { maxFacadeUValue: 3.2, cycloneRatingRequired: true } },
-          'WA': { name: 'Western Australia', overrides: { defaultMaxHeight: 70 } },
-          'SA': { name: 'South Australia', overrides: {} },
-          'TAS': { name: 'Tasmania', overrides: {} },
-          'ACT': { name: 'Australian Capital Territory', overrides: {} },
-          'NT': { name: 'Northern Territory', overrides: {} }
-        }
-      },
-      'US': {
-        name: 'United States',
-        codes: ['IBC 2021', 'ADA', 'NFPA'],
-        requirements: {
-          minDoorWidth: 0.81,
-          maxStepRise: 0.18,
-          minCorridorWidth: 1.22,
-          minStairWidth: 1.12,
-          maxTravelDistance: 30,
-          minWindowRatio: 0.08,
-          minVentRatio: 0.04,
-          maxFacadeUValue: 3.0,
-          toiletOccupantRatio: 40,
-          defaultMaxHeight: 100,
-          defaultMaxFAR: 10
-        },
-        states: {
-          'CA': { name: 'California', overrides: { maxFacadeUValue: 1.8, seismicZone: 4 } },
-          'NY': { name: 'New York', overrides: { defaultMaxHeight: 300, defaultMaxFAR: 15 } },
-          'TX': { name: 'Texas', overrides: { windLoadRequired: true } },
-          'FL': { name: 'Florida', overrides: { hurricaneRatingRequired: true } },
-          'IL': { name: 'Illinois', overrides: {} },
-          'PA': { name: 'Pennsylvania', overrides: {} },
-          'OH': { name: 'Ohio', overrides: {} },
-          'GA': { name: 'Georgia', overrides: {} },
-          'NC': { name: 'North Carolina', overrides: {} },
-          'MI': { name: 'Michigan', overrides: {} }
-        }
-      },
-      'UK': { name: 'United Kingdom', codes: ['BS EN', 'Approved Documents', 'Building Regulations'], requirements: { minDoorWidth: 0.80, maxStepRise: 0.17, minCorridorWidth: 1.0, minStairWidth: 1.0, maxTravelDistance: 25, minWindowRatio: 0.1, minVentRatio: 0.05, maxFacadeUValue: 1.6, toiletOccupantRatio: 50, defaultMaxHeight: 30, defaultMaxFAR: 3 }, states: null },
-      'EU': { name: 'European Union', codes: ['EN 1990', 'Eurocodes', 'EN 13201'], requirements: { minDoorWidth: 0.80, maxStepRise: 0.17, minCorridorWidth: 1.2, minStairWidth: 1.0, maxTravelDistance: 30, minWindowRatio: 0.1, minVentRatio: 0.05, maxFacadeUValue: 1.8, toiletOccupantRatio: 50, defaultMaxHeight: 50, defaultMaxFAR: 5 }, states: null },
-      'CA': { name: 'Canada', codes: ['NBC 2020', 'CSA', 'NFCC'], requirements: { minDoorWidth: 0.85, maxStepRise: 0.18, minCorridorWidth: 1.1, minStairWidth: 1.1, maxTravelDistance: 25, minWindowRatio: 0.08, minVentRatio: 0.05, maxFacadeUValue: 2.0, toiletOccupantRatio: 50, defaultMaxHeight: 60, defaultMaxFAR: 5 }, states: { 'ON': { name: 'Ontario', overrides: { defaultMaxHeight: 80 } }, 'BC': { name: 'British Columbia', overrides: { seismicZone: 3 } }, 'QC': { name: 'Quebec', overrides: {} } } },
-      'JP': { name: 'Japan', codes: ['JIS', 'Building Standards Law'], requirements: { minDoorWidth: 0.80, maxStepRise: 0.18, minCorridorWidth: 1.2, minStairWidth: 1.2, maxTravelDistance: 20, minWindowRatio: 0.15, minVentRatio: 0.06, maxFacadeUValue: 1.6, toiletOccupantRatio: 40, defaultMaxHeight: 45, defaultMaxFAR: 8 }, states: null },
-      'CN': { name: 'China', codes: ['GB 50009', 'GB 50016'], requirements: { minDoorWidth: 0.90, maxStepRise: 0.175, minCorridorWidth: 1.3, minStairWidth: 1.1, maxTravelDistance: 30, minWindowRatio: 0.1, minVentRatio: 0.05, maxFacadeUValue: 2.5, toiletOccupantRatio: 60, defaultMaxHeight: 100, defaultMaxFAR: 10 }, states: null },
-      'DE': { name: 'Germany', codes: ['DIN 1055', 'DIN 4108'], requirements: { minDoorWidth: 0.80, maxStepRise: 0.17, minCorridorWidth: 1.25, minStairWidth: 1.0, maxTravelDistance: 35, minWindowRatio: 0.1, minVentRatio: 0.05, maxFacadeUValue: 1.2, toiletOccupantRatio: 50, defaultMaxHeight: 22, defaultMaxFAR: 3 }, states: { 'BY': { name: 'Bavaria', overrides: { defaultMaxHeight: 15 } }, 'BE': { name: 'Berlin', overrides: { defaultMaxHeight: 35 } } } },
-      'SG': { name: 'Singapore', codes: ['BCA', 'SS CP'], requirements: { minDoorWidth: 0.90, maxStepRise: 0.175, minCorridorWidth: 1.2, minStairWidth: 1.2, maxTravelDistance: 25, minWindowRatio: 0.1, minVentRatio: 0.06, maxFacadeUValue: 2.0, toiletOccupantRatio: 50, defaultMaxHeight: 280, defaultMaxFAR: 25 }, states: null }
-    };
+    // Requirements by region come from the region catalogue (src/regions)
+    this.regionalStandards = complianceTable();
 
     this.activeRequirements = {};
     this.loadRegionalStandards();

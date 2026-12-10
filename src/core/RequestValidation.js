@@ -6,12 +6,12 @@
  * (or undefined for an absent optional field) so routes can use them inline.
  */
 
-import standardsRegistry from './StandardsRegistry.js';
+import { codes as regionCodes } from '../regions/index.js';
 
 export class ValidationError extends Error {}
 
-// Pricing / standards region codes (see StandardsRegistry)
-export const REGION_CODES = Object.keys(standardsRegistry.standards);
+// Region codes: every region in the catalogue (src/regions). Pricing works for all of them.
+export const REGION_CODES = regionCodes();
 
 // Trade codes accepted by /generate-trade-report (MaterialsRegistry.generateTradeSpecificBOQ)
 export const BOQ_TRADE_CODES = [

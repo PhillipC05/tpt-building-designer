@@ -13,6 +13,11 @@
 import standardsRegistry from '../core/StandardsRegistry.js';
 
 export class StructuralEngine {
+    /** Regional default for a factor: the site data's region when present, otherwise the registry's current region. */
+    _regionalFactor(key) {
+        return this.building.siteData?.regionalFactor?.(key) ?? standardsRegistry.getRegionalFactor(key);
+    }
+
     constructor(buildingModel) {
         this.building = buildingModel;
         this.calculateStructure();
@@ -43,8 +48,8 @@ export class StructuralEngine {
         // Wall thickness increases with height and seismic demand
         // Base: thicker for seismic resistance and wind pressure
         const siteFactors = this.building.siteData?.currentFactors?.() ?? {};
-        const seismicFactor = siteFactors.seismicZoneFactor ?? standardsRegistry.getRegionalFactor('seismicZoneFactor');
-        const windFactor = siteFactors.windLoadFactor ?? standardsRegistry.getRegionalFactor('windLoadFactor');
+        const seismicFactor = siteFactors.seismicZoneFactor ?? this._regionalFactor('seismicZoneFactor');
+        const windFactor = siteFactors.windLoadFactor ?? this._regionalFactor('windLoadFactor');
         const heightFactor = b.totalHeight / 200; // Normalized to 200m reference
         
         // NZS 3101 minimum core wall thickness = max(200mm, H/16) for seismic, but shear walls need more
@@ -181,7 +186,7 @@ export class StructuralEngine {
     calculateFoundations() {
         const b = this.building;
         const p = b.parameters;
-        const seismicFactor = this.building.siteData?.currentFactors?.().seismicZoneFactor ?? standardsRegistry.getRegionalFactor('seismicZoneFactor');
+        const seismicFactor = this.building.siteData?.currentFactors?.().seismicZoneFactor ?? this._regionalFactor('seismicZoneFactor');
         
         // Total building weight in kN
         const totalWeightKN = b.totalWeight * 9.81 / 1000;

@@ -32,6 +32,10 @@ Options:
   --out <dir>       folder for exported documents (default ./output)
   --no-reports      print the report only; skip document export
   --sweep <a:b:c>   compare storey counts a to b in steps of c (cost and carbon per m², lettable area)
+  --site-data <file> GeoJSON site file (height limits, parcels, hazard zones); see docs/site-data.md
+  --site=<lat,lng>  check the building against the site data at this location (use = for negative latitudes)
+  --placement <mode> footprint position on the parcel: best (default), centre or offset
+  --offset <e,n>    with --placement offset: east,north distance from the parcel centroid, metres
   -h, --help        show this help`;
 
 let args;
@@ -45,6 +49,10 @@ try {
       region: { type: 'string' },
       out: { type: 'string', default: './output' },
       sweep: { type: 'string' },
+      'site-data': { type: 'string' },
+      site: { type: 'string' },
+      placement: { type: 'string' },
+      offset: { type: 'string' },
       'no-reports': { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
     },
@@ -96,6 +104,44 @@ materialsRegistry.setRegion(region);
 if (args.sweep !== undefined) {
   printStoreySweep(args.sweep, { parameters: { ...fileParams, ...flagParams }, region });
   process.exit(0);
+}
+
+function printSiteCheck() {
+  console.log('\n📍 SITE CHECK (user-supplied site data):');
+  console.log('═══════════════════════════════════════════════════════════');
+  const imp = skyscraper.siteData;
+  if (args['site-data'] !== undefined) {
+    try {
+      const s = imp.load(readFileSync(args['site-data'], 'utf8'), args['site-data']);
+      console.log(` Loaded ${args['site-data']}: ${s.heightLimits} height limit(s), ${s.parcels} parcel(s), ${s.hazardZones} hazard zone(s)`);
+    } catch (err) {
+      console.log(` Could not load site data: ${err.message}`);
+      process.exitCode = 1;
+      return;
+    }
+  }
+  if (args.site === undefined) {
+    console.log(' No site location: pass --site <lat,lng> to check the building against the data.');
+    return;
+  }
+  const [lat, lng] = args.site.split(',').map(Number);
+  try {
+    if (args.placement !== undefined || args.offset !== undefined) {
+      const mode = args.placement ?? 'offset';
+      const [eastM, northM] = args.offset !== undefined ? args.offset.split(',').map(Number) : [0, 0];
+      imp.setPlacement({ mode, eastM, northM });
+    }
+    imp.setSite(lat, lng);
+    const r = imp.checkMassing();
+    console.log(` Location: ${lat}, ${lng} (${imp.region} assumptions)`);
+    console.log(` Status:   ${r.status === 'breach' ? 'BREACHES the site limits' : 'within the site limits'}`);
+    for (const issue of r.issues) console.log(`   - ${issue}`);
+    for (const note of r.notes) console.log(`   note: ${note}`);
+    if (r.assumed.length) console.log(` Assumed (no site file value): ${r.assumed.join(', ')}`);
+  } catch (err) {
+    console.log(` Site check not run: ${err.message}`);
+    process.exitCode = 1;
+  }
 }
 
 function printStoreySweep(spec, { parameters, region }) {
@@ -403,6 +449,10 @@ console.log('══════════════════════�
 const consentPack = skyscraper.consentPack.generate();
 console.log(` Documents required:   ${consentPack.documentRegister.length}`);
 console.log(` Open items:           ${consentPack.openItems.length}`);
+
+if (args['site-data'] !== undefined || args.site !== undefined) {
+  printSiteCheck();
+}
 
 console.log('\n✅ ✅ ✅ FULL SKYSCRAPER SYSTEM COMPLETE ✅ ✅ ✅');
 console.log('\n ═══════════════════════════════════════════════════════');

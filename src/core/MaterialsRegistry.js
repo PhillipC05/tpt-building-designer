@@ -3,58 +3,15 @@
  * Standardised materials library, BOQ generation and cost estimation
  */
 
+import { pricingFactors } from '../regions/index.js';
+
 export class MaterialsRegistry {
     constructor() {
         this.materials = this.loadMaterialDatabase();
         this.pricingRegion = 'NZ';
         
-        this.regionPricingFactors = {
-            // Oceania
-            'NZ': 1.0,
-            'AU': 1.12,
-            'PG': 1.45,
-            'FJ': 1.38,
-            
-            // North America
-            'US': 0.92,
-            'CA': 1.08,
-            'MX': 0.68,
-            
-            // Europe
-            'UK': 1.34,
-            'DE': 1.22,
-            'FR': 1.18,
-            'NL': 1.25,
-            'ES': 1.02,
-            'IT': 0.98,
-            'PL': 0.78,
-            'SE': 1.41,
-            
-            // Asia
-            'JP': 1.37,
-            'CN': 0.58,
-            'KR': 1.15,
-            'SG': 1.48,
-            'HK': 1.55,
-            'IN': 0.52,
-            'MY': 0.72,
-            'TH': 0.69,
-            
-            // Middle East
-            'AE': 0.95,
-            'SA': 0.82,
-            'QA': 1.05,
-            
-            // South America
-            'BR': 0.75,
-            'AR': 0.88,
-            'CL': 1.07,
-            
-            // Africa
-            'ZA': 0.85,
-            'NG': 0.64,
-            'KE': 0.79
-        };
+        // Pricing factors by region come from the region catalogue (src/regions)
+        this.regionPricingFactors = pricingFactors();
     }
 
     loadMaterialDatabase() {

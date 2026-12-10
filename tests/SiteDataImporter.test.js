@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import SiteDataImporter, { SiteDataError, footprintFit } from '../src/modules/SiteDataImporter.js';
+import SiteDataImporter, { SiteDataError, footprintFit, defaultAssumptionsFor } from '../src/modules/SiteDataImporter.js';
 import { BuildingModel } from '../src/core/BuildingModel.js';
+import standardsRegistry from '../src/core/StandardsRegistry.js';
 
 const SITE = { lat: -36.85, lng: 174.76 };
 
@@ -266,6 +267,7 @@ describe('footprint against the real parcel outline', () => {
     const imp = new SiteDataImporter(buildingWith(20, 42, 42));
     imp.load(collection([{ type: 'Feature', properties: { kind: 'parcel', frontSetbackM: 5, sideSetbackM: 5, rearSetbackM: 5 }, geometry: square }]));
     imp.setSite(SITE.lat, SITE.lng);
+    imp.setPlacement({ mode: 'centre' });
     const result = imp.checkMassing();
     expect(result.status).toBe('breach');
     expect(result.issues.join(' ')).toMatch(/comes within 4\.0 m of the parcel boundary; 5 m setback required/);
@@ -294,5 +296,60 @@ describe('footprintFit', () => {
     // a square with a notch vertex pushed into the footprint
     const notched = [[[-30, -30], [30, -30], [30, 30], [0, 0], [-30, 30], [-30, -30]]];
     expect(footprintFit(notched, 10, 10, 0).fits).toBe(false);
+  });
+});
+
+describe('regions', () => {
+  it('uses NZ defaults unless told otherwise', () => {
+    const imp = new SiteDataImporter(buildingWith(20));
+    expect(imp.region).toBe('NZ');
+    expect(imp.getAssumptions().setbacks).toEqual({ front: 8, side: 5, rear: 6 });
+  });
+
+  it('starts a region with no defaults empty, so checks report missing data', () => {
+    const imp = new SiteDataImporter(buildingWith(20));
+    imp.setRegion('AU');
+    expect(imp.getAssumptions()).toEqual({ heightLimitM: null, setbacks: null, parcelWidthM: null, parcelDepthM: null });
+    imp.setSite(SITE.lat, SITE.lng);
+    const result = imp.checkMassing();
+    expect(result.status).toBe('compliant');
+    expect(result.notes.join(' ')).toMatch(/No setback values for AU/);
+  });
+
+  it('keeps setbacks absent for an unknown region rather than inventing them', () => {
+    expect(defaultAssumptionsFor('ZZ').setbacks).toBeNull();
+    expect(defaultAssumptionsFor('JP')).toEqual({ heightLimitM: null, setbacks: null, parcelWidthM: null, parcelDepthM: null });
+  });
+
+  it('lets a site file supply setbacks for a region with no defaults', () => {
+    const imp = new SiteDataImporter(buildingWith(20));
+    imp.setRegion('AU');
+    imp.load(collection([{ type: 'Feature', properties: { kind: 'parcel', frontSetbackM: 3, sideSetbackM: 3, rearSetbackM: 3 }, geometry: rectangle(60, 60) }]));
+    imp.setSite(SITE.lat, SITE.lng);
+    expect(imp.lookup(SITE.lat, SITE.lng).sources.setbacks).toBe('file');
+  });
+
+  it('accepts entering setbacks for a region with none, all three together', () => {
+    const imp = new SiteDataImporter(buildingWith(20));
+    imp.setRegion('AU');
+    expect(() => imp.setAssumptions({ setbacks: { front: 4 } })).toThrow(/enter all three/);
+    imp.setAssumptions({ setbacks: { front: 4, side: 3, rear: 5 } });
+    expect(imp.getAssumptions().setbacks).toEqual({ front: 4, side: 3, rear: 5 });
+  });
+
+  it('looks up regional factors for its own region without changing the registry', () => {
+    const imp = new SiteDataImporter(buildingWith(20));
+    const before = standardsRegistry.currentRegion;
+    imp.setRegion('AU');
+    expect(imp.regionalFactor('windLoadFactor')).toBe(standardsRegistry.getRegionalFactorFor('AU', 'windLoadFactor'));
+    expect(standardsRegistry.currentRegion).toBe(before);
+    expect(() => imp.regionalFactor('windLoadFactor')).not.toThrow();
+  });
+
+  it('setRegion discards edits made under the previous region', () => {
+    const imp = new SiteDataImporter(buildingWith(20));
+    imp.setAssumptions({ setbacks: { front: 1, side: 1, rear: 1 } });
+    imp.setRegion('NZ');
+    expect(imp.getAssumptions().setbacks).toEqual({ front: 8, side: 5, rear: 6 });
   });
 });

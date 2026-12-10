@@ -42,12 +42,40 @@ describe('real LINZ parcel outlines', () => {
     // Lot 41 is 1,620 m2 but concave: its centroid sits about 1.2 m from the boundary, so a centred
     // footprint cannot keep 5 m clear. This is a limit of centring on the centroid, not a plan breach.
     const imp = importerFor(20, 20, 20);
+    imp.setPlacement({ mode: 'centre' });
     const lot = imp.features.find(f => f.label === 'Lot 41 DP 6879');
     const c = centroidOf(lot.rings[0]);
     imp.setSite(c.lat, c.lng);
     const result = imp.checkMassing();
     expect(result.status).toBe('breach');
     expect(result.issues.join(' ')).toMatch(/does not fit inside the parcel/);
+  });
+
+  it('still breaches Lot 41 when the search may move the footprint, because no position fits', () => {
+    // The largest circle inside Lot 41 has a 10 m radius, so no 20 m square can keep 5 m clear anywhere.
+    const imp = importerFor(20, 20, 20);
+    const lot = imp.features.find(f => f.label === 'Lot 41 DP 6879');
+    const c = centroidOf(lot.rings[0]);
+    imp.setSite(c.lat, c.lng);
+    imp.setPlacement({ mode: 'best' });
+    const result = imp.checkMassing();
+    expect(result.status).toBe('breach');
+    expect(result.issues.join(' ')).toMatch(/does not fit inside the parcel at any position/);
+  });
+
+  it('checks a chosen offset position and reports the placement used', () => {
+    const imp = importerFor(20, 20, 20);
+    const lot = imp.features.find(f => f.label === 'Lot 41 DP 6879');
+    const c = centroidOf(lot.rings[0]);
+    imp.setSite(c.lat, c.lng);
+    imp.setPlacement({ mode: 'offset', eastM: -15, northM: 23 });
+    expect(imp.placement).toEqual({ mode: 'offset', eastM: -15, northM: 23 });
+    expect(imp.checkMassing().status).toBe('breach');
+  });
+
+  it('rejects a placement mode it does not know', () => {
+    const imp = importerFor(20, 20, 20);
+    expect(() => imp.setPlacement({ mode: 'corner' })).toThrow(/placement must be one of/);
   });
 
   it('says so when a site is outside every parcel in the file', () => {

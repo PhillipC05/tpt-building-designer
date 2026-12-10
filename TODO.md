@@ -73,7 +73,7 @@ Last Updated: 09/12/2026
 - [x] Documented the empty `catch` in `DesignOptimiser`, which silently ignored comparison errors
 - [x] Pre-commit hook: husky v9 (`prepare` script, `.husky/pre-commit` runs `npm run lint`). Blocks commits only on lint errors; warnings do not block
 - [x] Cleared the 72 `no-unused-vars` warnings (lint now reports 0 warnings). Unused imports and a dead `hasWarnings` flag were removed rather than renamed
-- [ ] Intermittent Vitest "reading 'config'" failure: root cause not identified. Not reproduced in 15 runs (including after CSS rebuilds). No project code reads a `.config` property, so the error comes from inside Vitest/Vite. Next step if it recurs: capture the full stack trace on the failing run and clear node_modules/.vite
+- [ ] Intermittent Vitest "reading 'config'" failure: root cause not identified. Seen four times, three of them in the same command as or right after an e2e run or source edit; not reproduced in 17 runs, including back-to-back e2e then unit runs. No project code reads a `.config` property, so it comes from inside Vitest/Vite. Next step if it recurs: keep the full output (the failing run is the evidence) and clear node_modules/.vite
 - [x] `RESTApiInterface` was attached as `skyscraper.api` but no HTTP route or test used it: removed the attachment and the module (recoverable from git history)
 
 ## 🛠 PLATFORM REVIEW — FOUND IN BCF WORK
@@ -83,6 +83,11 @@ Last Updated: 09/12/2026
 ## 💡 FEATURE IDEAS — STATUS
 
 - [x] Consent-aware massing from user-supplied data: GeoJSON height limits and parcel setbacks (src/modules/SiteDataImporter.js). Footprint is checked against the parcel bounding box, assuming a centred, rectangular parcel. Sample: tests/fixtures/site-data-sample.geojson
+- [x] Built-in default assumptions for site data: no height limit, setbacks 8 m front / 5 m sides / 6 m rear (the CodeComplianceChecker defaults), parcel size unknown. Editable in the GUI; every check result says which values were assumed. These are NOT district-plan values
+- [ ] Verify the hazard factors against NZS 1170.5 and NZS 1170.2 (needs the standards; the national 0.4 / 1.2 values are not zone values)
+- [ ] Test the site file importer on a real district-plan export for one site
+- [ ] Check the footprint against the real parcel polygon offset by the setbacks, instead of the bounding box
+- [ ] Add the site check to the CLI report
 - [x] Site-specific wind and seismic from user-supplied hazard zones: the file's factors are used by StructuralEngine when a site is set, falling back to regional defaults. The factors are NOT checked against NZS 1170.2 / 1170.5 (the file is trusted)
 - [x] Tool-using AI assistant (Anthropic): `get_building_summary` and `set_parameter` tools; out-of-range values rejected, not clamped; GUI refreshes after changes. Unit-tested with a scripted provider; NOT tested against the live API (no key here)
 - [x] BCF 2.1 import and export: real `.bcf` zip archives with XML topics and comments (src/core/BcfArchive.js, BcfMarkup.js), verified with Python zipfile and xml.etree

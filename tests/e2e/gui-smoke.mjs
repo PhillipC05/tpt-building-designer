@@ -114,6 +114,19 @@ try {
     if (!/1 height limit/.test(status) || !/1 parcel/.test(status)) throw new Error(`unexpected status: ${status}`);
   });
 
+  await check('site assumptions show defaults and reject invalid values', async () => {
+    const front = await page.inputValue('#as-front');
+    const side = await page.inputValue('#as-side');
+    const rear = await page.inputValue('#as-rear');
+    if (front !== '8' || side !== '5' || rear !== '6') throw new Error(`defaults are ${front}/${side}/${rear}, expected 8/5/6`);
+    await page.click('summary:has-text("Assumptions (used where")');
+    await page.fill('#as-height', '0');
+    await page.dispatchEvent('#as-height', 'change');
+    await page.waitForSelector('.toast', { timeout: 5000 });
+    const value = await page.inputValue('#as-height');
+    if (value !== '') throw new Error(`invalid height was kept as "${value}"`);
+  });
+
   await check('carbon budget preset updates the budget status', async () => {
     await page.click('[data-preset="NZ_PATHWAY"]');
     await page.waitForFunction(() => /tCO₂e/.test(document.getElementById('carbon-budget-status').textContent), null, { timeout: 15000 });

@@ -75,12 +75,21 @@ describe('lookup at a location', () => {
     expect(found.parcelSize.depth).toBeCloseTo(100, 0);
   });
 
-  it('returns nulls well away from any polygon', () => {
+  it('falls back to the built-in assumptions well away from any polygon', () => {
     const imp = new SiteDataImporter(buildingWith(20));
     imp.load(collection([parcel(100, 100)]));
     const found = imp.lookup(SITE.lat + 1, SITE.lng + 1);
     expect(found.heightLimitM).toBeNull();
-    expect(found.setbacks).toBeNull();
+    expect(found.setbacks).toEqual({ front: 8, side: 5, rear: 6 });
+    expect(found.sources).toEqual({ heightLimit: null, setbacks: 'assumed', parcelSize: null });
+  });
+
+  it('file values override the assumptions where the file covers the site', () => {
+    const imp = new SiteDataImporter(buildingWith(20));
+    imp.load(collection([parcel(100, 100, { frontSetbackM: 3, sideSetbackM: 3, rearSetbackM: 3 })]));
+    const found = imp.lookup(SITE.lat, SITE.lng);
+    expect(found.setbacks).toEqual({ front: 3, side: 3, rear: 3 });
+    expect(found.sources.setbacks).toBe('file');
   });
 
   it('uses the most restrictive height limit where several overlap', () => {
@@ -116,17 +125,76 @@ describe('massing check', () => {
     expect(imp.checkMassing()).toMatchObject({ status: 'compliant', issues: [] });
   });
 
-  it('reports no_data when nothing covers the site', () => {
+  it('uses the assumptions when no file covers the site, and says so', () => {
     const imp = new SiteDataImporter(buildingWith(20));
     imp.load(collection([parcel(100, 100)]));
     imp.setSite(SITE.lat + 1, SITE.lng + 1);
-    expect(imp.checkMassing().status).toBe('no_data');
+    const result = imp.checkMassing();
+    expect(result.status).toBe('compliant');
+    expect(result.assumed).toEqual(['setbacks']);
+    expect(result.notes.join(' ')).toMatch(/parcel size is unknown/);
+  });
+
+  it('does not flag a tall building when no height limit is set', () => {
+    const imp = new SiteDataImporter(buildingWith(60));
+    imp.setSite(SITE.lat, SITE.lng);
+    expect(imp.checkMassing().issues).toEqual([]);
+  });
+
+  it('applies an assumed height limit where no file covers the site', () => {
+    const imp = new SiteDataImporter(buildingWith(30)); // about 108 m
+    imp.setAssumptions({ heightLimitM: 60 });
+    imp.setSite(SITE.lat, SITE.lng);
+    const result = imp.checkMassing();
+    expect(result.status).toBe('breach');
+    expect(result.issues.join(' ')).toMatch(/assumed limit/);
+    expect(result.assumed).toContain('height limit');
+  });
+
+  it('checks the footprint against an assumed parcel size', () => {
+    const imp = new SiteDataImporter(buildingWith(20, 42, 20));
+    imp.setAssumptions({ parcelWidthM: 40, parcelDepthM: 60 });
+    imp.setSite(SITE.lat, SITE.lng);
+    const result = imp.checkMassing();
+    expect(result.status).toBe('breach');
+    expect(result.assumed).toContain('parcel size');
+    expect(result.notes).toEqual([]);
   });
 
   it('requires a site location', () => {
     const imp = new SiteDataImporter(buildingWith(20));
     imp.load(collection([heightLimit(60)]));
     expect(() => imp.checkMassing()).toThrow(/set a site location/);
+  });
+});
+
+describe('assumptions', () => {
+  it('starts with the built-in defaults', () => {
+    const imp = new SiteDataImporter(buildingWith(20));
+    expect(imp.assumptions).toEqual({ heightLimitM: null, setbacks: { front: 8, side: 5, rear: 6 }, parcelWidthM: null, parcelDepthM: null });
+  });
+
+  it('accepts partial updates, including a single setback', () => {
+    const imp = new SiteDataImporter(buildingWith(20));
+    imp.setAssumptions({ setbacks: { side: 2 } });
+    expect(imp.assumptions.setbacks).toEqual({ front: 8, side: 2, rear: 6 });
+  });
+
+  it('rejects invalid values and keeps the previous ones', () => {
+    const imp = new SiteDataImporter(buildingWith(20));
+    expect(() => imp.setAssumptions({ heightLimitM: 0 })).toThrow(SiteDataError);
+    expect(() => imp.setAssumptions({ setbacks: { front: -1 } })).toThrow(SiteDataError);
+    expect(() => imp.setAssumptions({ parcelWidthM: 'wide' })).toThrow(SiteDataError);
+    expect(imp.assumptions.heightLimitM).toBeNull();
+    expect(imp.assumptions.setbacks.front).toBe(8);
+  });
+
+  it('allows clearing the height limit and parcel size', () => {
+    const imp = new SiteDataImporter(buildingWith(20));
+    imp.setAssumptions({ heightLimitM: 50, parcelWidthM: 30, parcelDepthM: 30 });
+    imp.setAssumptions({ heightLimitM: null, parcelWidthM: null, parcelDepthM: null });
+    expect(imp.assumptions.heightLimitM).toBeNull();
+    expect(imp.assumptions.parcelWidthM).toBeNull();
   });
 });
 

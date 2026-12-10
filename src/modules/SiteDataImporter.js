@@ -1,29 +1,44 @@
 /**
- * Site-specific planning and hazard data, supplied by the user as a GeoJSON file.
+ * Site-specific planning and hazard data.
  *
- * Nothing is fetched over the network. The file is a FeatureCollection of Polygon
- * features (coordinates in [longitude, latitude] order) with one of three kinds:
+ * Data comes from two places, and a value from a site file always wins:
  *
- *   height_limit  properties.maxHeightM              highest permitted building height (m)
- *   parcel        properties.frontSetbackM,          minimum distances from the boundary (m);
- *                 properties.sideSetbackM,           the parcel is treated as a rectangle
- *                 properties.rearSetbackM            spanning its bounding box
- *   hazard        properties.seismicZoneFactor       site hazard factors (NZS 1170.5 Z, wind
- *                 and/or properties.windLoadFactor   regional factor); either may be given
+ *  1. A user-supplied GeoJSON file (nothing is fetched over the network). A FeatureCollection of
+ *     Polygon features, coordinates in [longitude, latitude] order, with one of three kinds:
  *
- * Only outer rings are used. A location is "inside" a polygon when it falls within its outer ring.
- * Where several features of one kind contain a location, the most restrictive value wins
- * (lowest height limit, largest setbacks, highest hazard factors).
+ *       height_limit  properties.maxHeightM              highest permitted building height (m)
+ *       parcel        properties.frontSetbackM,          minimum distances from the boundary (m);
+ *                     properties.sideSetbackM,           the parcel is treated as a rectangle
+ *                     properties.rearSetbackM            spanning its bounding box
+ *       hazard        properties.seismicZoneFactor       site hazard factors (NZS 1170.5 Z and/or
+ *                     properties.windLoadFactor          a wind regional factor)
+ *
+ *     Only outer rings are used. Where several features of one kind contain a location, the most
+ *     restrictive value wins (lowest height limit, largest setbacks, highest hazard factors).
+ *
+ *  2. Built-in assumptions (DEFAULT_ASSUMPTIONS, editable with setAssumptions). These are NOT
+ *     district-plan values. They apply wherever the site file has no value, and every result says
+ *     which values were assumed.
  */
 
 const KINDS = ['height_limit', 'parcel', 'hazard'];
 const FACTOR_LIMITS = { seismicZoneFactor: [0, 1], windLoadFactor: [0, 3] };
+const SETBACK_KEYS = ['front', 'side', 'rear'];
 const METRES_PER_DEG_LAT = 110540;
 const METRES_PER_DEG_LNG_AT_EQUATOR = 111320;
+
+/** Starting values for a site with no file. Setbacks match CodeComplianceChecker's defaults. */
+export const DEFAULT_ASSUMPTIONS = Object.freeze({
+  heightLimitM: null,
+  setbacks: Object.freeze({ front: 8, side: 5, rear: 6 }),
+  parcelWidthM: null,
+  parcelDepthM: null,
+});
 
 export class SiteDataError extends Error {}
 
 const isFiniteNumber = (v) => typeof v === 'number' && Number.isFinite(v);
+const isNullOrPositive = (v) => v === null || (isFiniteNumber(v) && v > 0);
 
 function ringOf(feature, index) {
   const g = feature.geometry;
@@ -50,7 +65,7 @@ function pointInRing(lng, lat, ring) {
   return inside;
 }
 
-/** Bounding box of a ring in metres relative to its south-west corner. */
+/** Bounding box of a ring in metres. */
 function ringSizeMetres(ring) {
   const lngs = ring.map(p => p[0]);
   const lats = ring.map(p => p[1]);
@@ -68,10 +83,39 @@ export default class SiteDataImporter {
     this.features = [];
     this.source = null;
     this.site = null;
+    this.assumptions = {
+      heightLimitM: DEFAULT_ASSUMPTIONS.heightLimitM,
+      setbacks: { ...DEFAULT_ASSUMPTIONS.setbacks },
+      parcelWidthM: DEFAULT_ASSUMPTIONS.parcelWidthM,
+      parcelDepthM: DEFAULT_ASSUMPTIONS.parcelDepthM,
+    };
   }
 
   /**
-   * Replace the loaded data. Accepts a parsed object or a JSON string.
+   * Replace the assumptions. Pass only the fields to change. null means "no value" for the
+   * height limit and parcel size. Throws SiteDataError and changes nothing if a value is invalid.
+   */
+  setAssumptions(next = {}) {
+    const a = { ...this.assumptions, ...next, setbacks: { ...this.assumptions.setbacks, ...(next.setbacks || {}) } };
+    if (!isNullOrPositive(a.heightLimitM)) throw new SiteDataError('height limit must be empty or a positive number');
+    if (!isNullOrPositive(a.parcelWidthM)) throw new SiteDataError('parcel width must be empty or a positive number');
+    if (!isNullOrPositive(a.parcelDepthM)) throw new SiteDataError('parcel depth must be empty or a positive number');
+    for (const key of SETBACK_KEYS) {
+      if (!isFiniteNumber(a.setbacks[key]) || a.setbacks[key] < 0) {
+        throw new SiteDataError(`${key} setback must be zero or a positive number`);
+      }
+    }
+    this.assumptions = {
+      heightLimitM: a.heightLimitM,
+      setbacks: { front: a.setbacks.front, side: a.setbacks.side, rear: a.setbacks.rear },
+      parcelWidthM: a.parcelWidthM,
+      parcelDepthM: a.parcelDepthM,
+    };
+    return { ...this.assumptions, setbacks: { ...this.assumptions.setbacks } };
+  }
+
+  /**
+   * Replace the site file data. Accepts a parsed object or a JSON string.
    * Throws SiteDataError naming the first invalid feature; nothing is loaded if any feature is invalid.
    */
   load(input, sourceName = 'site data') {
@@ -147,7 +191,10 @@ export default class SiteDataImporter {
     return this.features.filter(f => f.kind === kind && pointInRing(lng, lat, f.ring));
   }
 
-  /** Everything the data says about a location. Missing values are null. */
+  /**
+   * Everything known about a location. Each value comes from the site file when it covers the
+   * location, otherwise from the assumptions. `sources` says which: 'file', 'assumed' or null.
+   */
   lookup(lat, lng) {
     const heights = this._containing('height_limit', lat, lng).map(f => f.maxHeightM);
     const parcels = this._containing('parcel', lat, lng);
@@ -159,31 +206,54 @@ export default class SiteDataImporter {
       factors[key] = values.length ? Math.max(...values) : null;
     }
 
-    let setbacks = null;
+    // Height limit
+    let heightLimitM = null;
+    let heightSource = null;
+    if (heights.length) {
+      heightLimitM = Math.min(...heights);
+      heightSource = 'file';
+    } else if (this.assumptions.heightLimitM !== null) {
+      heightLimitM = this.assumptions.heightLimitM;
+      heightSource = 'assumed';
+    }
+
+    // Setbacks and parcel size
+    let setbacks;
+    let setbacksSource;
     let parcelSize = null;
+    let parcelSource = null;
     if (parcels.length) {
-      const p = parcels[0];
       setbacks = {
         front: Math.max(...parcels.map(x => x.setbacks.front)),
         side: Math.max(...parcels.map(x => x.setbacks.side)),
         rear: Math.max(...parcels.map(x => x.setbacks.rear)),
       };
-      parcelSize = ringSizeMetres(p.ring);
+      setbacksSource = 'file';
+      parcelSize = ringSizeMetres(parcels[0].ring);
+      parcelSource = 'file';
+    } else {
+      setbacks = { ...this.assumptions.setbacks };
+      setbacksSource = 'assumed';
+      if (this.assumptions.parcelWidthM !== null && this.assumptions.parcelDepthM !== null) {
+        parcelSize = { width: this.assumptions.parcelWidthM, depth: this.assumptions.parcelDepthM };
+        parcelSource = 'assumed';
+      }
     }
 
     return {
       coordinates: { lat, lng },
-      heightLimitM: heights.length ? Math.min(...heights) : null,
+      heightLimitM,
       setbacks,
       parcelSize,
       seismicZoneFactor: factors.seismicZoneFactor,
       windLoadFactor: factors.windLoadFactor,
+      sources: { heightLimit: heightSource, setbacks: setbacksSource, parcelSize: parcelSource },
     };
   }
 
   /**
    * Factors the structural engine should use at the current site.
-   * Returns only the factors the data provides; the rest fall back to regional defaults.
+   * Returns only the factors the site file provides; the rest fall back to regional defaults.
    */
   currentFactors() {
     if (!this.site) return {};
@@ -195,25 +265,32 @@ export default class SiteDataImporter {
   }
 
   /**
-   * Compare the current building with the site data. Assumes the footprint is centred on the parcel
-   * and the parcel is rectangular (its bounding box is used).
-   * Returns { status: 'compliant' | 'breach' | 'no_data', issues: [...], lookup }.
+   * Compare the current building with the site data. The footprint is assumed centred on a
+   * rectangular parcel (its bounding box is used).
+   * Returns { status: 'compliant' | 'breach', issues, notes, assumed, lookup }.
+   *  - issues: limits that the building breaches
+   *  - notes: checks that could not run (for example, parcel size unknown)
+   *  - assumed: which values came from the built-in assumptions, not the site file
    */
   checkMassing() {
     if (!this.site) throw new SiteDataError('set a site location first');
     const found = this.lookup(this.site.lat, this.site.lng);
     const issues = [];
-    const hasAnyData = found.heightLimitM !== null || found.setbacks !== null;
-    if (!hasAnyData) {
-      return { status: 'no_data', issues: ['No height limit or parcel covers this location'], lookup: found };
-    }
+    const notes = [];
+    const assumed = [];
+    const from = found.sources;
+
+    if (from.heightLimit === 'assumed') assumed.push('height limit');
+    if (from.setbacks === 'assumed') assumed.push('setbacks');
+    if (from.parcelSize === 'assumed') assumed.push('parcel size');
 
     const height = this.building.totalHeight;
     if (found.heightLimitM !== null && height > found.heightLimitM) {
-      issues.push(`Height ${height.toFixed(1)} m exceeds the ${found.heightLimitM} m limit by ${(height - found.heightLimitM).toFixed(1)} m`);
+      const suffix = from.heightLimit === 'assumed' ? ' (assumed limit)' : '';
+      issues.push(`Height ${height.toFixed(1)} m exceeds the ${found.heightLimitM} m limit by ${(height - found.heightLimitM).toFixed(1)} m${suffix}`);
     }
 
-    if (found.setbacks && found.parcelSize) {
+    if (found.parcelSize) {
       const { width: pw, depth: pd } = found.parcelSize;
       const bw = this.building.parameters.buildingWidth;
       const bd = this.building.parameters.buildingDepth;
@@ -225,8 +302,10 @@ export default class SiteDataImporter {
       if (bd > availD) {
         issues.push(`Depth ${bd} m exceeds the ${availD.toFixed(1)} m available after front and rear setbacks`);
       }
+    } else {
+      notes.push('Setback check not run: parcel size is unknown. Enter the parcel width and depth, or load a site file.');
     }
 
-    return { status: issues.length ? 'breach' : 'compliant', issues, lookup: found };
+    return { status: issues.length ? 'breach' : 'compliant', issues, notes, assumed, lookup: found };
   }
 }

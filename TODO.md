@@ -73,7 +73,7 @@ Last Updated: 09/12/2026
 - [x] Documented the empty `catch` in `DesignOptimiser`, which silently ignored comparison errors
 - [x] Pre-commit hook: husky v9 (`prepare` script, `.husky/pre-commit` runs `npm run lint`). Blocks commits only on lint errors; warnings do not block
 - [x] Cleared the 72 `no-unused-vars` warnings (lint now reports 0 warnings). Unused imports and a dead `hasWarnings` flag were removed rather than renamed
-- [ ] Intermittent Vitest "reading 'config'" failure: recurred on the first run after source edits and passes on rerun. pool: forks did NOT prevent it. Root cause not identified. Not seen in the latest runs (full suite and golden test all passed)
+- [ ] Intermittent Vitest "reading 'config'" failure: root cause not identified. Not reproduced in 15 runs (including after CSS rebuilds). No project code reads a `.config` property, so the error comes from inside Vitest/Vite. Next step if it recurs: capture the full stack trace on the failing run and clear node_modules/.vite
 - [x] `RESTApiInterface` was attached as `skyscraper.api` but no HTTP route or test used it: removed the attachment and the module (recoverable from git history)
 
 ## 🛠 PLATFORM REVIEW — FOUND IN BCF WORK
@@ -171,7 +171,8 @@ Last Updated: 09/12/2026
 - [x] Header cleanup — primary actions visible, secondary actions in a "More" menu
 - [x] Emoji icons kept by decision (SVG icons deferred)
 - [x] Design tokens applied to trade-pack buttons, tender buttons, version cards, sidebar sections and dialogs (`trade-btn`, `card`, `.modal-*`)
-- [ ] Extend the tokens to the remaining buttons and the type scale
+- [x] Shared control tokens: focus ring, transitions and corner radius on all buttons and inputs
+- [ ] Type scale tokens (text sizes are still Tailwind classes per element)
 - [x] Tooltips (`data-tip`) on parameters and header buttons, plus "?" help icons beside parameter labels
 - [x] Tooltips for the carbon presets, amenity settings and GIS controls (rendering options use their label tips)
 - [x] Help modal — quick start, glossary, keyboard shortcuts

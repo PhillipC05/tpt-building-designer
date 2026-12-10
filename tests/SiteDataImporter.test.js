@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import SiteDataImporter, { SiteDataError } from '../src/modules/SiteDataImporter.js';
+import SiteDataImporter, { SiteDataError, footprintFit } from '../src/modules/SiteDataImporter.js';
 import { BuildingModel } from '../src/core/BuildingModel.js';
 
 const SITE = { lat: -36.85, lng: 174.76 };
@@ -115,7 +115,7 @@ describe('massing check', () => {
     imp.setSite(SITE.lat, SITE.lng);
     const result = imp.checkMassing();
     expect(result.status).toBe('breach');
-    expect(result.issues.join(' ')).toMatch(/Width 42 m exceeds/);
+    expect(result.issues.join(' ')).toMatch(/does not fit inside the parcel/);
   });
 
   it('reports compliant when the building fits the limit and the parcel', () => {
@@ -236,5 +236,63 @@ describe('multipolygon features', () => {
   it('rejects a geometry that is neither Polygon nor MultiPolygon', () => {
     const imp = new SiteDataImporter(buildingWith(20));
     expect(() => imp.load(collection([{ type: 'Feature', properties: { kind: 'height_limit', maxHeightM: 40 }, geometry: { type: 'LineString', coordinates: [] } }]))).toThrow(/Polygon or MultiPolygon/);
+  });
+});
+
+// Polygon from metre offsets relative to the site (east, north), for shapes that are not rectangles.
+function polygonFromMetres(points) {
+  const mPerDegLng = 111320 * Math.cos((SITE.lat * Math.PI) / 180);
+  const ring = points.map(([x, y]) => [SITE.lng + x / mPerDegLng, SITE.lat + y / 110540]);
+  ring.push(ring[0]);
+  return { type: 'Polygon', coordinates: [ring] };
+}
+
+describe('footprint against the real parcel outline', () => {
+  it('breaches an L-shaped parcel whose bounding box would fit the building', () => {
+    // 60 m square with a 30 m notch cut from the top-right corner
+    const L = polygonFromMetres([[0, 0], [60, 0], [60, 30], [30, 30], [30, 60], [0, 60]]);
+    const imp = new SiteDataImporter(buildingWith(20, 42, 42));
+    imp.load(collection([{ type: 'Feature', properties: { kind: 'parcel', frontSetbackM: 5, sideSetbackM: 5, rearSetbackM: 5 }, geometry: L }]));
+    imp.setSite(SITE.lat, SITE.lng);
+    const result = imp.checkMassing();
+    expect(result.status).toBe('breach');
+    expect(result.issues.join(' ')).toMatch(/does not fit inside the parcel/);
+    expect(result.notes.join(' ')).toMatch(/frontage is not in the data/);
+  });
+
+  it('reports the clearance when the footprint is too close to the boundary', () => {
+    // 50 m square: a 42 m footprint leaves 4 m each side, short of the 5 m setback
+    const square = polygonFromMetres([[0, 0], [50, 0], [50, 50], [0, 50]]);
+    const imp = new SiteDataImporter(buildingWith(20, 42, 42));
+    imp.load(collection([{ type: 'Feature', properties: { kind: 'parcel', frontSetbackM: 5, sideSetbackM: 5, rearSetbackM: 5 }, geometry: square }]));
+    imp.setSite(SITE.lat, SITE.lng);
+    const result = imp.checkMassing();
+    expect(result.status).toBe('breach');
+    expect(result.issues.join(' ')).toMatch(/comes within 4\.0 m of the parcel boundary; 5 m setback required/);
+  });
+
+  it('passes a large square parcel with room to spare', () => {
+    const square = polygonFromMetres([[0, 0], [120, 0], [120, 120], [0, 120]]);
+    const imp = new SiteDataImporter(buildingWith(20, 42, 42));
+    imp.load(collection([{ type: 'Feature', properties: { kind: 'parcel', frontSetbackM: 5, sideSetbackM: 5, rearSetbackM: 5 }, geometry: square }]));
+    imp.setSite(SITE.lat, SITE.lng);
+    expect(imp.checkMassing().issues).toEqual([]);
+  });
+});
+
+describe('footprintFit', () => {
+  const square = (s) => [[[-s, -s], [s, -s], [s, s], [-s, s], [-s, -s]]];
+  it('fits a footprint inside with clearance', () => {
+    const r = footprintFit(square(30), 10, 10, 5);
+    expect(r.fits).toBe(true);
+    expect(r.clearance).toBeCloseTo(20, 0);
+  });
+  it('reports outside when the footprint crosses the boundary', () => {
+    expect(footprintFit(square(10), 15, 5, 0)).toMatchObject({ fits: false, outside: true });
+  });
+  it('rejects a boundary vertex that falls inside the footprint', () => {
+    // a square with a notch vertex pushed into the footprint
+    const notched = [[[-30, -30], [30, -30], [30, 30], [0, 0], [-30, 30], [-30, -30]]];
+    expect(footprintFit(notched, 10, 10, 0).fits).toBe(false);
   });
 });

@@ -85,6 +85,79 @@ function ringSizeMetres(ring) {
   };
 }
 
+/** Metric coordinates (east, north in metres) of rings, relative to an origin in lng/lat. */
+function metricRings(rings, origin) {
+  const mPerDegLng = METRES_PER_DEG_LNG_AT_EQUATOR * Math.cos((origin.lat * Math.PI) / 180);
+  return rings.map(ring => ring.map(([lng, lat]) => [(lng - origin.lng) * mPerDegLng, (lat - origin.lat) * METRES_PER_DEG_LAT]));
+}
+
+/** Area centroid of a ring of [x, y] points (closed ring). Falls back to the vertex average for degenerate rings. */
+function areaCentroid(ring) {
+  let twiceArea = 0, cx = 0, cy = 0;
+  for (let i = 0; i < ring.length - 1; i++) {
+    const [x0, y0] = ring[i];
+    const [x1, y1] = ring[i + 1];
+    const c = x0 * y1 - x1 * y0;
+    twiceArea += c;
+    cx += (x0 + x1) * c;
+    cy += (y0 + y1) * c;
+  }
+  if (Math.abs(twiceArea) < 1e-9) {
+    const n = ring.length - 1;
+    return { x: ring.slice(0, n).reduce((s, p) => s + p[0], 0) / n, y: ring.slice(0, n).reduce((s, p) => s + p[1], 0) / n };
+  }
+  return { x: cx / (3 * twiceArea), y: cy / (3 * twiceArea) };
+}
+
+/** Signed area of a closed ring of [x, y] points, in square metres. */
+function ringArea(ring) {
+  let s = 0;
+  for (let i = 0; i < ring.length - 1; i++) s += ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1];
+  return s / 2;
+}
+
+function distanceToSegment(px, py, ax, ay, bx, by) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len2 = dx * dx + dy * dy;
+  const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+
+/**
+ * Does a centred footprint (half-width, half-depth in metres) fit inside the parcel rings with the
+ * required clearance? The footprint perimeter is sampled every SAMPLE_STEP_M metres. It must lie inside
+ * the parcel, stay at least 'required' metres from every boundary, and no boundary vertex may fall
+ * inside it (which would mean a notch or an intrusion).
+ */
+const SAMPLE_STEP_M = 0.5;
+export function footprintFit(rings, halfW, halfD, required) {
+  const edges = [];
+  for (const ring of rings) for (let i = 0; i < ring.length - 1; i++) edges.push([ring[i], ring[i + 1]]);
+  const corners = [[-halfW, -halfD], [halfW, -halfD], [halfW, halfD], [-halfW, halfD]];
+  const perimeter = [];
+  for (let k = 0; k < 4; k++) {
+    const [ax, ay] = corners[k];
+    const [bx, by] = corners[(k + 1) % 4];
+    const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / SAMPLE_STEP_M));
+    for (let j = 0; j < n; j++) perimeter.push([ax + ((bx - ax) * j) / n, ay + ((by - ay) * j) / n]);
+  }
+
+  let clearance = Infinity;
+  for (const [x, y] of perimeter) {
+    if (!rings.some(r => pointInRing(x, y, r))) {
+      return { fits: false, outside: true, clearance: 0, required };
+    }
+    for (const [a, b] of edges) clearance = Math.min(clearance, distanceToSegment(x, y, a[0], a[1], b[0], b[1]));
+  }
+  for (const ring of rings) {
+    for (const [x, y] of ring) {
+      if (Math.abs(x) < halfW && Math.abs(y) < halfD) return { fits: false, outside: false, clearance: 0, required };
+    }
+  }
+  return { fits: clearance >= required, outside: false, clearance, required };
+}
+
 export default class SiteDataImporter {
   constructor(building) {
     this.building = building;
@@ -255,6 +328,7 @@ export default class SiteDataImporter {
       parcelSize,
       seismicZoneFactor: factors.seismicZoneFactor,
       windLoadFactor: factors.windLoadFactor,
+      parcelRings: parcels.length ? parcels[0].rings : null,
       sources: { heightLimit: heightSource, setbacks: setbacksSource, parcelSize: parcelSource },
     };
   }
@@ -298,11 +372,34 @@ export default class SiteDataImporter {
       issues.push(`Height ${height.toFixed(1)} m exceeds the ${found.heightLimitM} m limit by ${(height - found.heightLimitM).toFixed(1)} m${suffix}`);
     }
 
+    if (this.features.some(f => f.kind === 'parcel') && !found.parcelRings) {
+      notes.push('No parcel in the site file covers this location, so the setbacks are the assumed values.');
+    }
+
     if (found.heightLimitM === null) {
       notes.push('No height limit in the site data. The zone height applies and is not in the data, so the height check is not run.');
     }
 
-    if (found.parcelSize) {
+    if (found.parcelRings) {
+      const bw = this.building.parameters.buildingWidth;
+      const bd = this.building.parameters.buildingDepth;
+      const required = Math.max(found.setbacks.front, found.setbacks.side, found.setbacks.rear);
+      const origin = { lng: 0, lat: 0 };
+      const all = found.parcelRings.flat();
+      origin.lng = all.reduce((s, p) => s + p[0], 0) / all.length;
+      origin.lat = all.reduce((s, p) => s + p[1], 0) / all.length;
+      const rings = metricRings(found.parcelRings, origin);
+      const largest = rings.reduce((best, r) => (Math.abs(ringArea(r)) > Math.abs(ringArea(best)) ? r : best), rings[0]);
+      const c = areaCentroid(largest);
+      const centred = rings.map(r => r.map(([x, y]) => [x - c.x, y - c.y]));
+      const fit = footprintFit(centred, bw / 2, bd / 2, required);
+      if (fit.outside) {
+        issues.push(`Footprint ${bw} x ${bd} m does not fit inside the parcel when centred on it`);
+      } else if (!fit.fits) {
+        issues.push(`Footprint comes within ${fit.clearance.toFixed(1)} m of the parcel boundary; ${required} m setback required`);
+      }
+      notes.push(`Setbacks applied as ${required} m all round, because the frontage is not in the data. The footprint is centred on the parcel centroid.`);
+    } else if (found.parcelSize) {
       const { width: pw, depth: pd } = found.parcelSize;
       const bw = this.building.parameters.buildingWidth;
       const bd = this.building.parameters.buildingDepth;

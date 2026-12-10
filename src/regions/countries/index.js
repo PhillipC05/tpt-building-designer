@@ -17,6 +17,7 @@ import regionSE from './se.js';
 import regionJP from './jp.js';
 import regionCN from './cn.js';
 import regionKR from './kr.js';
+import regionTW from './tw.js';
 import regionSG from './sg.js';
 import regionHK from './hk.js';
 import regionIN from './in.js';
@@ -35,5 +36,5 @@ import regionEU from './eu.js';
 import regionID from './id.js';
 
 export default [
-  regionNZ, regionAU, regionPG, regionFJ, regionUS, regionCA, regionMX, regionUK, regionDE, regionFR, regionNL, regionES, regionIT, regionPL, regionSE, regionJP, regionCN, regionKR, regionSG, regionHK, regionIN, regionMY, regionTH, regionAE, regionSA, regionQA, regionBR, regionAR, regionCL, regionZA, regionNG, regionKE, regionEU, regionID,
+  regionNZ, regionAU, regionPG, regionFJ, regionUS, regionCA, regionMX, regionUK, regionDE, regionFR, regionNL, regionES, regionIT, regionPL, regionSE, regionJP, regionCN, regionKR, regionTW, regionSG, regionHK, regionIN, regionMY, regionTH, regionAE, regionSA, regionQA, regionBR, regionAR, regionCL, regionZA, regionNG, regionKE, regionEU, regionID,
 ];

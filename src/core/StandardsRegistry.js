@@ -3,7 +3,7 @@
  * Region specific code compliance for all jurisdictions
  */
 
-import { standardsTable, has as catalogueHas, resolve as resolveRegion } from '../regions/index.js';
+import { standardsTable, standardsEntry, has as catalogueHas } from '../regions/index.js';
 
 export class StandardsRegistry {
     constructor() {
@@ -11,18 +11,29 @@ export class StandardsRegistry {
         this.currentRegion = 'NZ';
     }
 
-    /** Regions with standards, loads and hazard defaults, from the region catalogue (src/regions). */
+    /**
+     * Every region's standards, loads and hazard defaults, from the region catalogue (src/regions). A region
+     * with no data of its own inherits the generic placeholders; its `basis` is then 'generic'.
+     */
     loadStandards() {
         return standardsTable();
     }
 
+    /** Apply the user's edits for a region (see regions/userProfile.js). Pass {} to go back to the defaults. */
+    applyOverrides(regionCode, overrides = {}) {
+        if (!catalogueHas(regionCode)) throw new Error(`Unknown region code: ${regionCode}`);
+        this.standards[regionCode] = standardsEntry(regionCode, overrides);
+        return this.standards[regionCode];
+    }
+
+    /** 'region' if the current region supplies its own standards, loads and hazard defaults; otherwise 'generic'. */
+    getDataBasis() {
+        return this.standards[this.currentRegion].basis;
+    }
+
     setRegion(regionCode) {
         if (!this.standards[regionCode]) {
-            const available = Object.keys(this.standards).join(', ');
-            if (catalogueHas(regionCode)) {
-                throw new Error(`No standards data yet for ${resolveRegion(regionCode).name} (${regionCode}). Regions with standards data: ${available}`);
-            }
-            throw new Error(`Unknown region code: ${regionCode}. Available: ${available}`);
+            throw new Error(`Unknown region code: ${regionCode}. Available: ${Object.keys(this.standards).join(', ')}`);
         }
         this.currentRegion = regionCode;
         return this.standards[regionCode];

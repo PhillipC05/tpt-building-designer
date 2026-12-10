@@ -40,14 +40,18 @@ function buildModel(BuildingModel, parameters) {
 
 // Run a synchronous materials operation under a region, then restore the previous region
 // so one request's pricing region cannot leak into the next request.
-async function withRegion(region, fn) {
+// `pricingFactor` is an optional user-set factor that replaces the region's for this call only.
+async function withRegion(region, fn, pricingFactor = null) {
   const { default: materialsRegistry } = await import('./src/core/MaterialsRegistry.js');
   const previous = materialsRegistry.pricingRegion;
+  const previousOverride = materialsRegistry.pricingFactorOverride;
   if (region) materialsRegistry.setRegion(region);
+  materialsRegistry.pricingFactorOverride = pricingFactor;
   try {
     return fn(materialsRegistry);
   } finally {
     materialsRegistry.setRegion(previous);
+    materialsRegistry.pricingFactorOverride = previousOverride;
   }
 }
 
@@ -90,13 +94,14 @@ v1.post('/generate-trade-report', async (req, res) => {
     const parameters = optionalObject(body.parameters, 'parameters');
     const trade = oneOf(body.trade, 'trade', BOQ_TRADE_CODES, { required: true });
     oneOf(parameters.region, 'parameters.region', REGION_CODES);
+    const pricingFactor = optionalNumber(parameters.pricingFactor, 'parameters.pricingFactor', { min: 0.1, max: 10 }) ?? null;
 
     const { BuildingModel } = await import('./src/core/BuildingModel.js');
     
     const building = buildModel(BuildingModel, parameters);
 
     // Generate trade specific BOQ under the selected region pricing
-    const tradeBoq = await withRegion(parameters.region, reg => reg.generateTradeSpecificBOQ(building, trade));
+    const tradeBoq = await withRegion(parameters.region, reg => reg.generateTradeSpecificBOQ(building, trade), pricingFactor);
     
     res.json({
       success: true,
@@ -345,12 +350,13 @@ v1.post('/generate-tender-html', async (req, res) => {
     const { parameters, tradeCode, projectMeta } = optionalObject(req.body, 'body');
     oneOf(tradeCode, 'tradeCode', BOQ_TRADE_CODES, { required: true });
     oneOf(parameters?.region, 'parameters.region', REGION_CODES);
+    const pricingFactor = optionalNumber(parameters?.pricingFactor, 'parameters.pricingFactor', { min: 0.1, max: 10 }) ?? null;
     const { BuildingModel } = await import('./src/core/BuildingModel.js');
     const { default: SubcontractorTenderEngine } = await import('./src/modules/SubcontractorTenderEngine.js');
 
     const building = buildModel(BuildingModel, parameters);
     const engine = new SubcontractorTenderEngine(building);
-    const html = await withRegion(parameters?.region, () => engine.generateTenderHTML(tradeCode, projectMeta || {}));
+    const html = await withRegion(parameters?.region, () => engine.generateTenderHTML(tradeCode, projectMeta || {}), pricingFactor);
 
     res.setHeader('Content-Type', 'text/html');
     res.setHeader('Content-Disposition', `attachment; filename="tender_${tradeCode}.html"`);

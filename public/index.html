@@ -82,6 +82,59 @@
                         </div>
                     </details>
 
+                    <!-- Region data: standards, loads, hazard defaults and pricing for the selected region, editable -->
+                    <details class="sec" data-sec="region">
+                        <summary>Region data</summary>
+                        <div class="space-y-3 text-xs">
+                            <div id="region-basis" class="rounded border p-2"></div>
+
+                            <div class="space-y-2">
+                                <div class="flex items-center justify-between"><span class="font-medium text-gray-700">Standards</span><span class="rg-badge rounded px-1.5 py-0.5" data-badge="standards"></span></div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <label class="space-y-1" data-tip="Design standard for structural concrete and steel.">Structural<input type="text" id="rg-std-structural" data-rg="standards" class="param-input" maxlength="80"></label>
+                                    <label class="space-y-1" data-tip="Standard for wind actions on structures.">Wind<input type="text" id="rg-std-wind" data-rg="standards" class="param-input" maxlength="80"></label>
+                                    <label class="space-y-1" data-tip="Standard for earthquake actions on structures.">Seismic<input type="text" id="rg-std-seismic" data-rg="standards" class="param-input" maxlength="80"></label>
+                                    <label class="space-y-1" data-tip="Standard for facade and glazing performance.">Facade<input type="text" id="rg-std-facade" data-rg="standards" class="param-input" maxlength="80"></label>
+                                    <label class="space-y-1" data-tip="Standard for fire safety and fire resistance.">Fire<input type="text" id="rg-std-fire" data-rg="standards" class="param-input" maxlength="80"></label>
+                                    <label class="space-y-1" data-tip="Standard for accessibility and usability.">Accessibility<input type="text" id="rg-std-accessibility" data-rg="standards" class="param-input" maxlength="80"></label>
+                                    <label class="space-y-1 col-span-2" data-tip="Standard or code for energy performance.">Energy<input type="text" id="rg-std-energy" data-rg="standards" class="param-input" maxlength="80"></label>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2">
+                                <div class="flex items-center justify-between"><span class="font-medium text-gray-700">Loads</span><span class="rg-badge rounded px-1.5 py-0.5" data-badge="loads"></span></div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <label class="space-y-1" data-tip="Imposed (live) floor load in kPa. Must be above zero.">Live load (kPa)<input type="number" id="rg-live" data-rg="loads" class="param-input" min="0.1" step="any"></label>
+                                    <label class="space-y-1" data-tip="Design snow load in kPa. Zero where snow is not a design case.">Snow load (kPa)<input type="number" id="rg-snow" data-rg="loads" class="param-input" min="0" step="any"></label>
+                                    <label class="space-y-1" data-tip="Lowest design air temperature in degrees Celsius.">Min temp (°C)<input type="number" id="rg-tmin" data-rg="loads" class="param-input" step="any"></label>
+                                    <label class="space-y-1" data-tip="Highest design air temperature in degrees Celsius.">Max temp (°C)<input type="number" id="rg-tmax" data-rg="loads" class="param-input" step="any"></label>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2">
+                                <div class="flex items-center justify-between"><span class="font-medium text-gray-700">Hazard defaults</span><span class="rg-badge rounded px-1.5 py-0.5" data-badge="hazardDefaults"></span></div>
+                                <p class="text-gray-500">National placeholders. A site file or a site-specific value should replace them.</p>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <label class="space-y-1" data-tip="Multiplier on design wind pressure. Must be above zero.">Wind factor<input type="number" id="rg-wind" data-rg="hazardDefaults" class="param-input" min="0.01" step="any"></label>
+                                    <label class="space-y-1" data-tip="Seismic zone factor (peak ground acceleration scale). Zero means no design seismic hazard.">Seismic factor<input type="number" id="rg-seismic" data-rg="hazardDefaults" class="param-input" min="0" step="any"></label>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2">
+                                <div class="flex items-center justify-between"><span class="font-medium text-gray-700">Pricing</span><span class="rg-badge rounded px-1.5 py-0.5" data-badge="pricingFactor"></span></div>
+                                <label class="space-y-1 block" data-tip="Multiplier on the reference construction cost rates (1.0 is the reference level). Applies to trade reports and tenders.">Cost factor<input type="number" id="rg-price" data-rg="pricingFactor" class="param-input" min="0.1" max="10" step="any"></label>
+                            </div>
+
+                            <div class="flex flex-wrap gap-2">
+                                <button id="rg-reset" type="button" class="px-2 py-1 border rounded bg-white hover:bg-gray-50" data-tip="Discard your edits for this region and go back to its defaults.">Reset region</button>
+                                <button id="rg-export" type="button" class="px-2 py-1 border rounded bg-white hover:bg-gray-50" data-tip="Save your edits for this region to a file you can share or load later.">Export profile</button>
+                                <button id="rg-import" type="button" class="px-2 py-1 border rounded bg-white hover:bg-gray-50" data-tip="Load a region profile file saved with Export profile.">Import profile</button>
+                                <input type="file" id="rg-import-file" accept=".json,application/json" class="hidden">
+                            </div>
+                            <p class="text-gray-500">Edits are saved in this browser. Press Update Building Model to apply them to the structural results.</p>
+                        </div>
+                    </details>
+
                     <!-- Floor Amenity Assignment -->
                     <details class="sec" data-sec="amenity" open>
                         <summary>Floor Amenity Assignment</summary>
@@ -463,7 +516,11 @@
         import skyscraper from '../src/index.js';
         import { ThreeDViewer } from '../src/modules/ThreeDViewer.js';
         import { RenderingEngine } from '../src/modules/RenderingEngine.js';
-        import { list as listRegions } from '../src/regions/index.js';
+        import { list as listRegions, resolve as resolveRegion, has as regionHas, validateOverrides as validateRegionOverrides } from '../src/regions/index.js';
+        import { user } from '../src/regions/provenance.js';
+        import { exportProfile as exportRegionProfile, parseProfile as parseRegionProfile } from '../src/regions/userProfile.js';
+        import standardsRegistry from '../src/core/StandardsRegistry.js';
+        import materialsRegistry from '../src/core/MaterialsRegistry.js';
 
         // Region dropdown: built from the region catalogue, grouped by continent
         (function buildRegionSelect() {
@@ -473,6 +530,11 @@
                 if (!groups.has(r.continent)) groups.set(r.continent, []);
                 groups.get(r.continent).push(r);
             }
+            // New users start on the generic baseline, which makes no claim about any country
+            const generic = document.createElement('option');
+            generic.value = 'GEN';
+            generic.textContent = resolveRegion('GEN').name;
+            select.appendChild(generic);
             for (const [continent, regions] of groups) {
                 const group = document.createElement('optgroup');
                 group.label = continent;
@@ -681,6 +743,7 @@
                 coreRatio: parseFloat(document.getElementById('param-coreRatio').value),
                 region: document.getElementById('param-region').value
             };
+            applyRegionToModel(currentRegionCode());
             skyscraper.updateParameters(params);
             saveParamsToStorage(params);
 
@@ -808,7 +871,7 @@
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({
-                                parameters: skyscraper.parameters,
+                                parameters: serverParams(),
                                 trade: tradeCode
                             })
                         });
@@ -900,7 +963,7 @@
                                     method: 'POST',
                                     headers: { 'Content-Type': 'application/json' },
                                     body: JSON.stringify({
-                                        parameters: skyscraper.parameters,
+                                        parameters: serverParams(),
                                         trade: tradeName,
                                         data: result
                                     })
@@ -1406,7 +1469,7 @@
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
-                            parameters: skyscraper.parameters,
+                            parameters: serverParams(),
                             tradeCode,
                             projectMeta: { name: 'TPT Building Project', address: 'Auckland CBD' }
                         })
@@ -2088,6 +2151,168 @@
             }
         });
         syncSiteRegion();
+
+        // ── Region data: standards, loads, hazard defaults and pricing for the selected region, editable ──
+        const REGION_KEY = 'tpt_region_overrides';
+        const REGION_STD_KEYS = ['structural', 'wind', 'seismic', 'facade', 'fire', 'accessibility', 'energy'];
+        let regionOverrides = (() => {
+            let stored = {};
+            try { stored = JSON.parse(localStorage.getItem(REGION_KEY) || '{}'); } catch { stored = {}; }
+            const clean = {};
+            for (const [code, overrides] of Object.entries(stored)) {
+                if (regionHas(code) && validateRegionOverrides(code, overrides).length === 0) clean[code] = overrides;
+            }
+            return clean;
+        })();
+        const saveRegionOverrides = () => localStorage.setItem(REGION_KEY, JSON.stringify(regionOverrides));
+        const currentRegionCode = () => {
+            const code = document.getElementById('param-region').value;
+            return regionHas(code) ? code : 'GEN';
+        };
+
+        // Make the browser model use the region's data (and the user's edits to it)
+        function applyRegionToModel(code) {
+            standardsRegistry.applyOverrides(code, regionOverrides[code] ?? {});
+            standardsRegistry.setRegion(code);
+            materialsRegistry.setRegion(code);
+            materialsRegistry.pricingFactorOverride = regionOverrides[code]?.pricingFactor?.value ?? null;
+        }
+
+        // Parameters sent to the server: the model's, plus the region on the form and any pricing edit
+        function serverParams() {
+            const code = currentRegionCode();
+            const factor = regionOverrides[code]?.pricingFactor?.value;
+            return { ...skyscraper.parameters, region: code, ...(factor !== undefined ? { pricingFactor: factor } : {}) };
+        }
+
+        const BADGE_STYLES = {
+            user: 'bg-blue-100 text-blue-800',
+            generic: 'bg-gray-200 text-gray-700',
+            cited: 'bg-green-100 text-green-800',
+            indicative: 'bg-amber-100 text-amber-800',
+        };
+        function badgeFor(group) {
+            if (group.origin === 'user') return { kind: 'user', text: 'edited by you' };
+            if (group.origin === 'generic') return { kind: 'generic', text: 'generic placeholder' };
+            if (group.status === 'cited') return { kind: 'cited', text: 'cited' };
+            return { kind: 'indicative', text: 'indicative' };
+        }
+
+        function renderRegionPanel() {
+            const code = currentRegionCode();
+            const p = resolveRegion(code, regionOverrides[code] ?? {});
+            const set = (id, value) => { document.getElementById(id).value = value ?? ''; };
+            for (const key of REGION_STD_KEYS) set(`rg-std-${key}`, p.standards.value[key]);
+            set('rg-live', p.loads.value.live);
+            set('rg-snow', p.loads.value.snow);
+            set('rg-tmin', p.loads.value.temperatureRange[0]);
+            set('rg-tmax', p.loads.value.temperatureRange[1]);
+            set('rg-wind', p.hazardDefaults.value.wind);
+            set('rg-seismic', p.hazardDefaults.value.seismic);
+            set('rg-price', p.pricingFactor.value);
+            for (const el of document.querySelectorAll('.rg-badge')) {
+                const group = p[el.dataset.badge];
+                const b = badgeFor(group);
+                el.className = `rg-badge rounded px-1.5 py-0.5 ${BADGE_STYLES[b.kind]}`;
+                el.textContent = b.text;
+                el.title = group.source ? `Source: ${group.source}` : '';
+            }
+            const box = document.getElementById('region-basis');
+            let text, style;
+            if (code === 'GEN') {
+                text = 'Generic baseline: placeholder values that make no claim about any country. Choose a region, or edit the values below.';
+                style = 'bg-gray-50 border-gray-300 text-gray-700';
+            } else if (p.standards.origin === 'generic') {
+                text = `No standards data for ${p.name} yet. The generic baseline is used: placeholder standards, loads and hazard defaults. Edit them below, or choose a region with data.`;
+                style = 'bg-amber-50 border-amber-300 text-amber-900';
+            } else if (p.standards.status === 'cited') {
+                text = `Standards for ${p.name} are cited from a source.`;
+                style = 'bg-green-50 border-green-300 text-green-900';
+            } else {
+                text = `Standards for ${p.name} are indicative: not yet verified against the standards.`;
+                style = 'bg-amber-50 border-amber-300 text-amber-900';
+            }
+            box.className = `rounded border p-2 ${style}`;
+            box.textContent = text;
+        }
+
+        function readRegionGroup(group) {
+            const num = (id) => Number(document.getElementById(id).value);
+            if (group === 'standards') {
+                return Object.fromEntries(REGION_STD_KEYS.map(k => [k, document.getElementById(`rg-std-${k}`).value.trim()]));
+            }
+            if (group === 'loads') return { live: num('rg-live'), snow: num('rg-snow'), temperatureRange: [num('rg-tmin'), num('rg-tmax')] };
+            if (group === 'hazardDefaults') return { wind: num('rg-wind'), seismic: num('rg-seismic') };
+            return num('rg-price');
+        }
+
+        function onRegionGroupEdit(group) {
+            const code = currentRegionCode();
+            const value = readRegionGroup(group);
+            const candidate = { ...(regionOverrides[code] ?? {}), [group]: user(value) };
+            if (JSON.stringify(value) === JSON.stringify(resolveRegion(code)[group].value)) delete candidate[group];
+            const errors = validateRegionOverrides(code, candidate);
+            if (errors.length) {
+                toast(`Region value not applied: ${errors[0]}`, 'error', 6000);
+                renderRegionPanel();
+                return;
+            }
+            if (Object.keys(candidate).length) regionOverrides[code] = candidate; else delete regionOverrides[code];
+            saveRegionOverrides();
+            applyRegionToModel(code);
+            renderRegionPanel();
+            setStatus('Region data changed. Press Update Building Model to apply it.');
+        }
+
+        for (const el of document.querySelectorAll('[data-rg]')) {
+            el.addEventListener('change', () => onRegionGroupEdit(el.dataset.rg));
+        }
+        document.getElementById('param-region').addEventListener('change', () => {
+            applyRegionToModel(currentRegionCode());
+            renderRegionPanel();
+        });
+        document.getElementById('rg-reset').addEventListener('click', () => {
+            const code = currentRegionCode();
+            delete regionOverrides[code];
+            saveRegionOverrides();
+            applyRegionToModel(code);
+            renderRegionPanel();
+            toast('Region data reset to its defaults', 'success');
+        });
+        document.getElementById('rg-export').addEventListener('click', () => {
+            const code = currentRegionCode();
+            if (!regionOverrides[code]) { toast('Nothing to export: this region has no edits.', 'info'); return; }
+            const blob = new Blob([JSON.stringify(exportRegionProfile(code, regionOverrides[code]), null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `region-${code}.tptregion.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            toast(`Saved region-${code}.tptregion.json to your Downloads folder`, 'success');
+        });
+        document.getElementById('rg-import').addEventListener('click', () => document.getElementById('rg-import-file').click());
+        document.getElementById('rg-import-file').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            e.target.value = '';
+            if (!file) return;
+            try {
+                const { code, overrides } = parseRegionProfile(await file.text());
+                const select = document.getElementById('param-region');
+                select.value = code;
+                select.dispatchEvent(new Event('change'));
+                regionOverrides[code] = overrides;
+                saveRegionOverrides();
+                applyRegionToModel(code);
+                renderRegionPanel();
+                toast(`Region profile for ${code} loaded`, 'success');
+            } catch (err) {
+                toast(`Region profile rejected: ${err.message}`, 'error', 6000);
+            }
+        });
+
+        applyRegionToModel(currentRegionCode());
+        renderRegionPanel();
     </script>
 </body>
 </html>

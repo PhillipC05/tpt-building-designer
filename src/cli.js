@@ -11,6 +11,7 @@
 
 import { readFileSync } from 'fs';
 import { parseArgs } from 'node:util';
+import { resolve as resolveRegion } from './regions/index.js';
 import standardsRegistry from './core/StandardsRegistry.js';
 import materialsRegistry from './core/MaterialsRegistry.js';
 import { TradePackGenerator } from './output/TradePackGenerator.js';
@@ -179,6 +180,11 @@ console.log('╔═════════════════════�
 console.log('║                TPT SKYSCRAPER DESIGNER                  ║');
 console.log('╚══════════════════════════════════════════════════════════╝');
 console.log(`🌍 Compliance Standard set to: ${standardsRegistry.standards[standardsRegistry.currentRegion].name}`);
+if (standardsRegistry.getDataBasis() === 'generic') {
+  console.log(`⚠️  No standards data for this region yet: the generic baseline (placeholder standards, loads and hazard) is used.`);
+} else if (resolveRegion(standardsRegistry.currentRegion).standards.status === 'indicative') {
+  console.log('ℹ️  Region data is indicative: it has not been verified against the standards.');
+}
 for (const warning of skyscraper.getValidationWarnings()) {
   console.log(`⚠️  ${warning}`);
 }

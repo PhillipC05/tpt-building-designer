@@ -115,6 +115,9 @@ try {
   });
 
   await check('site assumptions show defaults and reject invalid values', async () => {
+    // The page starts on the generic baseline, which has no setbacks. NZ has built-in defaults.
+    await page.selectOption('#param-region', 'NZ');
+    await page.waitForFunction(() => document.getElementById('as-front').value === '8', null, { timeout: 5000 });
     const front = await page.inputValue('#as-front');
     const side = await page.inputValue('#as-side');
     const rear = await page.inputValue('#as-rear');
@@ -152,11 +155,50 @@ try {
   await check('a region outside the standards table (Japan) still produces a trade report', async () => {
     // Before the region catalogue the server rejected every GUI region except the 12 with standards data
     await page.selectOption('#param-region', 'JP');
-    await page.click('[data-trade="STRUCTURAL"]');
+    const [request] = await Promise.all([
+      page.waitForRequest(r => r.url().includes('generate-trade-report')),
+      page.click('[data-trade="STRUCTURAL"]'),
+    ]);
+    if (JSON.parse(request.postData()).parameters.region !== 'JP') throw new Error('the page did not send region JP to the server');
     await page.waitForSelector('#tradePackModal', { timeout: 20000 });
     const rows = await page.locator('#tradePackModal tbody tr').count();
     if (rows === 0) throw new Error('modal rendered with no line items for JP');
     await page.click('#closeTradeModal');
+    await page.selectOption('#param-region', 'NZ');
+  });
+
+  await check('region data: edits are validated, saved, sent to the server and can be reset', async () => {
+    await page.selectOption('#param-region', 'JP');
+    await page.evaluate(() => { document.querySelector('details[data-sec="region"]').open = true; });
+    const basis = await page.textContent('#region-basis');
+    if (!/No standards data for Japan/.test(basis)) throw new Error(`basis note says: ${basis}`);
+    // An invalid edit is refused and the field goes back
+    await page.fill('#rg-live', '-1');
+    await page.dispatchEvent('#rg-live', 'change');
+    await page.waitForSelector('.toast', { timeout: 5000 });
+    if ((await page.inputValue('#rg-live')) === '-1') throw new Error('invalid live load was kept');
+    // Valid edits are applied, badged and saved
+    await page.fill('#rg-live', '4.5');
+    await page.dispatchEvent('#rg-live', 'change');
+    await page.fill('#rg-price', '2');
+    await page.dispatchEvent('#rg-price', 'change');
+    await page.waitForFunction(() => document.querySelector('[data-badge="loads"]').textContent === 'edited by you', null, { timeout: 5000 });
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('tpt_region_overrides')).JP);
+    if (saved.loads.value.live !== 4.5 || saved.pricingFactor.value !== 2) throw new Error('edits were not saved');
+    // The pricing edit reaches the server
+    const [request] = await Promise.all([
+      page.waitForRequest(r => r.url().includes('generate-trade-report')),
+      page.click('[data-trade="STRUCTURAL"]'),
+    ]);
+    const sent = JSON.parse(request.postData()).parameters;
+    if (sent.region !== 'JP' || sent.pricingFactor !== 2) throw new Error(`server got region ${sent.region}, pricingFactor ${sent.pricingFactor}`);
+    await page.waitForSelector('#tradePackModal', { timeout: 20000 });
+    await page.click('#closeTradeModal');
+    // Reset goes back to the generic values
+    await page.click('#rg-reset');
+    await page.waitForFunction(() => document.querySelector('[data-badge="loads"]').textContent === 'generic placeholder', null, { timeout: 5000 });
+    const after = await page.evaluate(() => JSON.parse(localStorage.getItem('tpt_region_overrides') || '{}').JP);
+    if (after !== undefined) throw new Error('reset left saved edits behind');
     await page.selectOption('#param-region', 'NZ');
   });
 

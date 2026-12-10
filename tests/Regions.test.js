@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { REGION_CODES } from '../src/core/RequestValidation.js';
+import { exportProfile, parseProfile, RegionProfileError } from '../src/regions/userProfile.js';
 import catalogue, { createCatalogue, validateProfile, GROUPS } from '../src/regions/index.js';
 import { ind, cite, user } from '../src/regions/provenance.js';
 import standardsRegistry from '../src/core/StandardsRegistry.js';
@@ -29,8 +31,9 @@ describe('region catalogue data', () => {
     for (const code of [...previouslyOffered, ...older]) expect(catalogue.has(code), code).toBe(true);
   });
 
-  it('lets the server accept every region the catalogue has, including ones with no standards data yet', () => {
-    expect(REGION_CODES).toEqual(catalogue.codes());
+  it('lets the server accept every region the catalogue has, and the generic baseline', () => {
+    expect(REGION_CODES).toEqual(catalogue.allCodes());
+    expect(REGION_CODES).toContain('GEN');
     for (const code of ['JP', 'CA', 'BR', 'AE']) expect(REGION_CODES).toContain(code);
   });
 
@@ -148,5 +151,102 @@ describe('validateProfile', () => {
   });
   it('refuses a cited value with no source URL when building one', () => {
     expect(() => cite(1, 'not a url')).toThrow(/source URL/);
+  });
+});
+
+describe('generic baseline and where values come from', () => {
+  it('records which layer set each group', () => {
+    expect(catalogue.resolve('NZ').standards.origin).toBe('country');
+    expect(catalogue.resolve('JP').standards.origin).toBe('generic');
+    expect(catalogue.resolve('GEN').standards.origin).toBe('generic');
+    expect(catalogue.resolve('NZ', { loads: user({ live: 4 }) }).loads.origin).toBe('user');
+  });
+
+  it('lets a region with no data of its own run on the generic placeholders, and says so', () => {
+    const table = standardsRegistry.standards;
+    expect(table.JP.basis).toBe('generic');
+    expect(table.GEN.basis).toBe('generic');
+    expect(table.NZ.basis).toBe('region');
+    expect(table.JP.windLoadFactor).toBe(table.GEN.windLoadFactor);
+    expect(table.JP.name).toBe('Japan');
+  });
+
+  it('keeps the values the original regions had before the catalogue', () => {
+    const nz = standardsRegistry.standards.NZ;
+    expect([nz.liveLoad, nz.snowLoad, nz.windLoadFactor, nz.seismicZoneFactor]).toEqual([3.5, 0.6, 1.2, 0.4]);
+    const au = standardsRegistry.standards.AU;
+    expect([au.windLoadFactor, au.seismicZoneFactor, au.standards.structural]).toEqual([1.0, 0.12, 'AS 3600:2018']);
+  });
+
+  it('knows every region the building presets use', () => {
+    const html = readFileSync('public/index.html', 'utf8');
+    const presetRegions = [...html.matchAll(/typicalFloorHeight: [\d.]+, coreRatio: [\d.]+, region: '([A-Z]+)'/g)].map(m => m[1]);
+    expect(presetRegions.length).toBeGreaterThan(5);
+    for (const code of presetRegions) expect(catalogue.has(code), code).toBe(true);
+  });
+});
+
+describe('user overrides in the registries', () => {
+  it('changes the standards entry for a region and goes back when cleared', () => {
+    const before = standardsRegistry.standards.JP.seismicZoneFactor;
+    try {
+      standardsRegistry.applyOverrides('JP', { hazardDefaults: user({ seismic: 0.33 }) });
+      expect(standardsRegistry.standards.JP.seismicZoneFactor).toBe(0.33);
+      expect(standardsRegistry.standards.JP.windLoadFactor).toBe(standardsRegistry.standards.GEN.windLoadFactor);
+      expect(standardsRegistry.standards.JP.origins.hazardDefaults).toBe('user');
+    } finally {
+      standardsRegistry.applyOverrides('JP', {});
+    }
+    expect(standardsRegistry.standards.JP.seismicZoneFactor).toBe(before);
+  });
+
+  it('rejects an override for an unknown region', () => {
+    expect(() => standardsRegistry.applyOverrides('ZZ', {})).toThrow(/Unknown region code/);
+  });
+
+  it('lets a user pricing factor replace the region factor until cleared', () => {
+    const reg = materialsRegistry;
+    const previous = reg.pricingRegion;
+    try {
+      reg.setRegion('AU');
+      expect(reg.getRegionFactor()).toBe(1.12);
+      reg.pricingFactorOverride = 2;
+      expect(reg.getRegionFactor()).toBe(2);
+    } finally {
+      reg.pricingFactorOverride = null;
+      reg.setRegion(previous);
+    }
+    expect(reg.getRegionFactor()).toBe(reg.regionPricingFactors[previous]);
+  });
+
+  it('prices the generic baseline at the reference level', () => {
+    expect(materialsRegistry.regionPricingFactors.GEN).toBe(1);
+  });
+});
+
+describe('region profile files', () => {
+  it('round-trips the changes a user made', () => {
+    const overrides = { loads: user({ live: 4.5 }), hazardDefaults: user({ seismic: 0.2 }) };
+    const file = exportProfile('JP', overrides);
+    expect(file).toMatchObject({ format: 'tpt-region-profile', version: 1, code: 'JP', name: 'Japan' });
+    const back = parseProfile(JSON.stringify(file));
+    expect(back.code).toBe('JP');
+    expect(back.overrides.loads).toEqual({ value: { live: 4.5 }, status: 'user', source: null });
+    expect(catalogue.resolve('JP', back.overrides).loads.value).toEqual({ live: 4.5, snow: 0, temperatureRange: [0, 35] });
+  });
+
+  const base = { format: 'tpt-region-profile', version: 1, code: 'JP', overrides: {} };
+  it('rejects text that is not a profile', () => {
+    expect(() => parseProfile('not json')).toThrow(/not valid JSON/);
+    expect(() => parseProfile({ ...base, format: 'other' })).toThrow(/not a TPT region profile/);
+    expect(() => parseProfile({ ...base, version: 2 })).toThrow(/unsupported profile version/);
+  });
+  it('rejects an unknown region and groups that cannot be edited', () => {
+    expect(() => parseProfile({ ...base, code: 'ZZ' })).toThrow(RegionProfileError);
+    expect(() => parseProfile({ ...base, overrides: { compliance: { value: {} } } })).toThrow(/cannot be edited/);
+  });
+  it('rejects values that make the profile invalid', () => {
+    expect(() => parseProfile({ ...base, overrides: { loads: { value: { live: -1 } } } })).toThrow(/loads.live/);
+    expect(() => parseProfile({ ...base, overrides: { pricingFactor: { value: 0 } } })).toThrow(/pricingFactor/);
   });
 });

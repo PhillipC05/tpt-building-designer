@@ -9,6 +9,8 @@ export class MaterialsRegistry {
     constructor() {
         this.materials = this.loadMaterialDatabase();
         this.pricingRegion = 'NZ';
+        // A user-set factor that replaces the region's factor while set (null = use the region's)
+        this.pricingFactorOverride = null;
         
         // Pricing factors by region come from the region catalogue (src/regions)
         this.regionPricingFactors = pricingFactors();
@@ -243,7 +245,7 @@ export class MaterialsRegistry {
     }
     
     getRegionFactor() {
-        return this.regionPricingFactors[this.pricingRegion] || 1.0;
+        return this.pricingFactorOverride ?? (this.regionPricingFactors[this.pricingRegion] || 1.0);
     }
 
     calculateLineItem(category, code, quantity) {

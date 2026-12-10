@@ -40,19 +40,27 @@ export class SiteDataError extends Error {}
 const isFiniteNumber = (v) => typeof v === 'number' && Number.isFinite(v);
 const isNullOrPositive = (v) => v === null || (isFiniteNumber(v) && v > 0);
 
-function ringOf(feature, index) {
+/** Outer rings of a Polygon or MultiPolygon feature, one ring per polygon. */
+function ringsOf(feature, index) {
   const g = feature.geometry;
-  if (!g || g.type !== 'Polygon' || !Array.isArray(g.coordinates) || !Array.isArray(g.coordinates[0])) {
-    throw new SiteDataError(`feature ${index}: geometry must be a Polygon`);
+  let polygons;
+  if (g && g.type === 'Polygon') polygons = [g.coordinates];
+  else if (g && g.type === 'MultiPolygon') polygons = g.coordinates;
+  else throw new SiteDataError(`feature ${index}: geometry must be a Polygon or MultiPolygon`);
+  if (!Array.isArray(polygons) || polygons.length === 0) {
+    throw new SiteDataError(`feature ${index}: geometry has no polygons`);
   }
-  const ring = g.coordinates[0];
-  if (ring.length < 4) throw new SiteDataError(`feature ${index}: polygon needs at least 3 corners`);
-  for (const pt of ring) {
-    if (!Array.isArray(pt) || !isFiniteNumber(pt[0]) || !isFiniteNumber(pt[1])) {
-      throw new SiteDataError(`feature ${index}: coordinates must be [longitude, latitude] numbers`);
+  return polygons.map(poly => {
+    if (!Array.isArray(poly) || !Array.isArray(poly[0])) throw new SiteDataError(`feature ${index}: malformed polygon`);
+    const ring = poly[0];
+    if (ring.length < 4) throw new SiteDataError(`feature ${index}: polygon needs at least 3 corners`);
+    for (const pt of ring) {
+      if (!Array.isArray(pt) || !isFiniteNumber(pt[0]) || !isFiniteNumber(pt[1])) {
+        throw new SiteDataError(`feature ${index}: coordinates must be [longitude, latitude] numbers`);
+      }
     }
-  }
-  return ring;
+    return ring;
+  });
 }
 
 function pointInRing(lng, lat, ring) {
@@ -129,11 +137,11 @@ export default class SiteDataImporter {
 
     const features = json.features.map((feature, index) => {
       const props = feature.properties || {};
-      const ring = ringOf(feature, index);
+      const rings = ringsOf(feature, index);
       if (!KINDS.includes(props.kind)) {
         throw new SiteDataError(`feature ${index}: kind must be one of ${KINDS.join(', ')}`);
       }
-      const out = { kind: props.kind, ring, label: props.label ?? null };
+      const out = { kind: props.kind, rings, label: props.label ?? null };
 
       if (props.kind === 'height_limit') {
         if (!isFiniteNumber(props.maxHeightM) || props.maxHeightM <= 0) {
@@ -188,7 +196,7 @@ export default class SiteDataImporter {
 
   /** Features of one kind whose outer ring contains the point. */
   _containing(kind, lat, lng) {
-    return this.features.filter(f => f.kind === kind && pointInRing(lng, lat, f.ring));
+    return this.features.filter(f => f.kind === kind && f.rings.some(r => pointInRing(lng, lat, r)));
   }
 
   /**
@@ -229,7 +237,7 @@ export default class SiteDataImporter {
         rear: Math.max(...parcels.map(x => x.setbacks.rear)),
       };
       setbacksSource = 'file';
-      parcelSize = ringSizeMetres(parcels[0].ring);
+      parcelSize = ringSizeMetres(parcels[0].rings.flat());
       parcelSource = 'file';
     } else {
       setbacks = { ...this.assumptions.setbacks };
@@ -288,6 +296,10 @@ export default class SiteDataImporter {
     if (found.heightLimitM !== null && height > found.heightLimitM) {
       const suffix = from.heightLimit === 'assumed' ? ' (assumed limit)' : '';
       issues.push(`Height ${height.toFixed(1)} m exceeds the ${found.heightLimitM} m limit by ${(height - found.heightLimitM).toFixed(1)} m${suffix}`);
+    }
+
+    if (found.heightLimitM === null) {
+      notes.push('No height limit in the site data. The zone height applies and is not in the data, so the height check is not run.');
     }
 
     if (found.parcelSize) {

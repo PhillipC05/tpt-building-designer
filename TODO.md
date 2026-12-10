@@ -73,7 +73,7 @@ Last Updated: 09/12/2026
 - [x] Documented the empty `catch` in `DesignOptimiser`, which silently ignored comparison errors
 - [x] Pre-commit hook: husky v9 (`prepare` script, `.husky/pre-commit` runs `npm run lint`). Blocks commits only on lint errors; warnings do not block
 - [x] Cleared the 72 `no-unused-vars` warnings (lint now reports 0 warnings). Unused imports and a dead `hasWarnings` flag were removed rather than renamed
-- [ ] Intermittent Vitest "reading 'config'" failure: root cause not identified. Seen four times, three of them in the same command as or right after an e2e run or source edit; not reproduced in 17 runs, including back-to-back e2e then unit runs. No project code reads a `.config` property, so it comes from inside Vitest/Vite. Next step if it recurs: keep the full output (the failing run is the evidence) and clear node_modules/.vite
+- [ ] Intermittent Vitest "reading 'config'" failure: root cause not identified. Seen five times (the fifth during a run right after file edits). Not reproduced in 17 runs, including back-to-back e2e then unit runs. No project code reads a `.config` property, so it comes from inside Vitest/Vite. Next step if it recurs: keep the full output and clear node_modules/.vite
 - [x] `RESTApiInterface` was attached as `skyscraper.api` but no HTTP route or test used it: removed the attachment and the module (recoverable from git history)
 
 ## 🛠 PLATFORM REVIEW — FOUND IN BCF WORK
@@ -85,8 +85,10 @@ Last Updated: 09/12/2026
 - [x] Consent-aware massing from user-supplied data: GeoJSON height limits and parcel setbacks (src/modules/SiteDataImporter.js). Footprint is checked against the parcel bounding box, assuming a centred, rectangular parcel. Sample: tests/fixtures/site-data-sample.geojson
 - [x] Built-in default assumptions for site data: no height limit, setbacks 8 m front / 5 m sides / 6 m rear (the CodeComplianceChecker defaults), parcel size unknown. Editable in the GUI; every check result says which values were assumed. These are NOT district-plan values
 - [ ] Verify the hazard factors against NZS 1170.5 and NZS 1170.2 (needs the standards; the national 0.4 / 1.2 values are not zone values)
-- [ ] Test the site file importer on a real district-plan export for one site
+- [x] Test the site file importer on a real district-plan export: Auckland Height Variation Control layer for Takapuna (tests/fixtures/aup-height-takapuna.geojson, 5 features, converted with tools/site-data/esri-height-to-site-data.mjs). Found: features are MultiPolygon, heights are coded labels, and the importer needed changes for both. Rule J 4.2: a mapped height overrides the zone height, and the zone height is not in this layer. Source: services1.arcgis.com Height_Variation_Control (Auckland Council, CC BY 3.0 NZ per its metadata; verify)
 - [ ] Check the footprint against the real parcel polygon offset by the setbacks, instead of the bounding box
+- [ ] Zone heights: sites with no height overlay need the base zone height (Unitary Plan Base Zone layer) before a height check means anything. Without it the check says the zone height is not in the data
+- [ ] Other overlays that limit height (viewshafts, airport approach paths, precincts, transmission corridors) are not in the site data yet. Plan rule J 4.2 lists them; the source text is the Proposed Plan (notified 30 Sept 2013), so check the operative plan wording before relying on it
 - [ ] Add the site check to the CLI report
 - [x] Site-specific wind and seismic from user-supplied hazard zones: the file's factors are used by StructuralEngine when a site is set, falling back to regional defaults. The factors are NOT checked against NZS 1170.2 / 1170.5 (the file is trusted)
 - [x] Tool-using AI assistant (Anthropic): `get_building_summary` and `set_parameter` tools; out-of-range values rejected, not clamped; GUI refreshes after changes. Unit-tested with a scripted provider; NOT tested against the live API (no key here)

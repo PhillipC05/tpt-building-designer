@@ -158,7 +158,7 @@ describe('massing check', () => {
     const result = imp.checkMassing();
     expect(result.status).toBe('breach');
     expect(result.assumed).toContain('parcel size');
-    expect(result.notes).toEqual([]);
+    expect(result.notes.join(' ')).not.toMatch(/parcel size is unknown/);
   });
 
   it('requires a site location', () => {
@@ -218,5 +218,23 @@ describe('hazard factors', () => {
     }]));
     imp.setSite(SITE.lat, SITE.lng);
     expect(imp.currentFactors()).toEqual({});
+  });
+});
+
+describe('multipolygon features', () => {
+  it('accepts a MultiPolygon and matches a point in any of its parts', () => {
+    const a = rectangle(20, 20, { lat: SITE.lat, lng: SITE.lng - 0.002 });
+    const b = rectangle(20, 20, { lat: SITE.lat, lng: SITE.lng + 0.002 });
+    const multi = { type: 'MultiPolygon', coordinates: [a.coordinates, b.coordinates] };
+    const imp = new SiteDataImporter(buildingWith(20));
+    imp.load(collection([{ type: 'Feature', properties: { kind: 'height_limit', maxHeightM: 40 }, geometry: multi }]));
+    expect(imp.lookup(SITE.lat, SITE.lng - 0.002).heightLimitM).toBe(40);
+    expect(imp.lookup(SITE.lat, SITE.lng + 0.002).heightLimitM).toBe(40);
+    expect(imp.lookup(SITE.lat, SITE.lng).heightLimitM).toBeNull();
+  });
+
+  it('rejects a geometry that is neither Polygon nor MultiPolygon', () => {
+    const imp = new SiteDataImporter(buildingWith(20));
+    expect(() => imp.load(collection([{ type: 'Feature', properties: { kind: 'height_limit', maxHeightM: 40 }, geometry: { type: 'LineString', coordinates: [] } }]))).toThrow(/Polygon or MultiPolygon/);
   });
 });

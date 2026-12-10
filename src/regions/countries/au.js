@@ -1,7 +1,6 @@
-import { ind } from '../provenance.js';
+import { ind, sourced } from '../provenance.js';
 
-// Seeded from the tables that existed before the catalogue (StandardsRegistry, MaterialsRegistry,
-// CodeComplianceChecker). Values are unverified: every group is "indicative" until it is replaced with a cited one.
+// Values are unverified. Standards names are indicative; standardSources gives a source URL for a name where one was found.
 export default {
   code: 'AU',
   name: "Australia",
@@ -14,7 +13,16 @@ export default {
     facade: "AS 4284:2008",
     fire: "AS 3745:2010",
     accessibility: "AS 1428.1:2009",
-    energy: "NCC Volume J"
+    energy: "NCC Volume J",
+  }),
+  standardSources: sourced({
+    structural: "https://abcb.gov.au/editions/ncc-2022/adopted/volume-two/2-referenced-documents/referenced-documents",
+    wind: null,
+    seismic: null,
+    facade: null,
+    fire: null,
+    accessibility: null,
+    energy: "https://abcb.gov.au/editions/ncc-2022/adopted/volume-two/2-referenced-documents/referenced-documents",
   }),
   loads: ind({
     live: 3,

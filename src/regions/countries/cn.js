@@ -1,20 +1,28 @@
-import { ind } from '../provenance.js';
+import { ind, sourced } from '../provenance.js';
 
-// Seeded from the tables that existed before the catalogue (StandardsRegistry, MaterialsRegistry,
-// CodeComplianceChecker). Values are unverified: every group is "indicative" until it is replaced with a cited one.
+// Values are unverified. Standards names are indicative; standardSources gives a source URL for a name where one was found.
 export default {
   code: 'CN',
   name: "China",
   continent: 'Asia',
   family: null,
   standards: ind({
-    structural: "GB 50010-2010",
+    structural: "GB 50010-2015",
     wind: "GB 50009-2012",
     seismic: "GB 50011-2010",
     facade: "GB 50210",
     fire: "GB 50016-2014",
     accessibility: "GB 50763-2012",
-    energy: "GB 50189-2015"
+    energy: "GB 50189-2015",
+  }),
+  standardSources: sourced({
+    structural: null,
+    wind: null,
+    seismic: null,
+    facade: null,
+    fire: null,
+    accessibility: null,
+    energy: null,
   }),
   loads: ind({
     live: 2,

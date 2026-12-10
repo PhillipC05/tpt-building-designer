@@ -181,7 +181,7 @@ console.log('║                TPT SKYSCRAPER DESIGNER                  ║');
 console.log('╚══════════════════════════════════════════════════════════╝');
 console.log(`🌍 Compliance Standard set to: ${standardsRegistry.standards[standardsRegistry.currentRegion].name}`);
 if (standardsRegistry.getDataBasis() === 'generic') {
-  console.log(`⚠️  No standards data for this region yet: the generic baseline (placeholder standards, loads and hazard) is used.`);
+  console.log('⚠️  Loads or hazard values for this region are generic placeholders (no region data yet).');
 } else if (resolveRegion(standardsRegistry.currentRegion).standards.status === 'indicative') {
   console.log('ℹ️  Region data is indicative: it has not been verified against the standards.');
 }

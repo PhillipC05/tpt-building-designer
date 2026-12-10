@@ -16,3 +16,9 @@ export const cite = (value, source) => {
 };
 
 export const user = (value) => ({ value, status: 'user', source: null });
+
+/**
+ * Per-name sources for a standards group. `map` gives each standard name a source URL, or null where none is
+ * recorded. The group is "cited" when it has at least one URL, and each name is checked separately.
+ */
+export const sourced = (map) => ({ value: map, status: 'cited', source: null });

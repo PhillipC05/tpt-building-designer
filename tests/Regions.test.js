@@ -157,7 +157,9 @@ describe('validateProfile', () => {
 describe('generic baseline and where values come from', () => {
   it('records which layer set each group', () => {
     expect(catalogue.resolve('NZ').standards.origin).toBe('country');
-    expect(catalogue.resolve('JP').standards.origin).toBe('generic');
+    // Japan has its own standard names, but its loads and hazard values are still the generic placeholders
+    expect(catalogue.resolve('JP').standards.origin).toBe('country');
+    expect(catalogue.resolve('JP').loads.origin).toBe('generic');
     expect(catalogue.resolve('GEN').standards.origin).toBe('generic');
     expect(catalogue.resolve('NZ', { loads: user({ live: 4 }) }).loads.origin).toBe('user');
   });
@@ -176,6 +178,26 @@ describe('generic baseline and where values come from', () => {
     expect([nz.liveLoad, nz.snowLoad, nz.windLoadFactor, nz.seismicZoneFactor]).toEqual([3.5, 0.6, 1.2, 0.4]);
     const au = standardsRegistry.standards.AU;
     expect([au.windLoadFactor, au.seismicZoneFactor, au.standards.structural]).toEqual([1.0, 0.12, 'AS 3600:2018']);
+  });
+
+  it('gives a source URL, or null, for every standard name', () => {
+    let cited = 0;
+    for (const code of catalogue.codes()) {
+      const p = catalogue.resolve(code);
+      if (!p.standardSources) continue;
+      for (const [kind, url] of Object.entries(p.standardSources.value)) {
+        expect(kind in p.standards.value, `${code}.${kind}`).toBe(true);
+        if (url !== null) { expect(url, `${code}.${kind}`).toMatch(/^https:\/\//); cited++; }
+      }
+    }
+    expect(cited).toBeGreaterThan(30);
+  });
+
+  it('corrects the standards that the sources show are superseded', () => {
+    expect(catalogue.resolve('SG').standards.value.structural).not.toMatch(/CP 65/);
+    expect(catalogue.resolve('UK').standards.value.structural).not.toMatch(/BS 8110/);
+    expect(catalogue.resolve('ID').standards.value.seismic).toBe('SNI 1726:2019');
+    expect(catalogue.resolve('CN').standards.value.structural).toBe('GB 50010-2015');
   });
 
   it('knows every region the building presets use', () => {

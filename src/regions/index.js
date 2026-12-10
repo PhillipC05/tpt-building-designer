@@ -14,7 +14,7 @@ import FAMILIES from './families/index.js';
 import COUNTRIES from './countries/index.js';
 import { STATUSES } from './provenance.js';
 
-export const GROUPS = Object.freeze(['standards', 'loads', 'hazardDefaults', 'traits', 'pricingFactor', 'compliance', 'siteDefaults']);
+export const GROUPS = Object.freeze(['standards', 'standardSources', 'loads', 'hazardDefaults', 'traits', 'pricingFactor', 'compliance', 'siteDefaults']);
 /** Groups a user may override. */
 export const EDITABLE_GROUPS = Object.freeze(['standards', 'loads', 'hazardDefaults', 'pricingFactor']);
 const PROFILE_KEYS = ['code', 'name', 'continent', 'family', ...GROUPS];
@@ -45,6 +45,17 @@ export function validateProfile(profile) {
     if (g === undefined) continue;
     if (!isPlainObject(g) || !('value' in g)) { errors.push(`${group} must be { value, status, source }`); continue; }
     if (!STATUSES.includes(g.status)) errors.push(`${group}.status must be one of ${STATUSES.join(', ')}`);
+    if (group === 'standardSources') {
+      if (!isPlainObject(g.value)) errors.push('standardSources.value must be an object of name to URL or null');
+      else {
+        const names = profile.standards?.value ?? {};
+        for (const [kind, url] of Object.entries(g.value)) {
+          if (!(url === null || (typeof url === 'string' && /^https?:\/\//.test(url)))) errors.push(`standardSources.${kind} must be an https URL or null`);
+          if (profile.standards && !(kind in names)) errors.push(`standardSources.${kind} has no matching standard`);
+        }
+      }
+      continue;
+    }
     if (g.status === 'cited' && !(typeof g.source === 'string' && /^https?:\/\//.test(g.source))) {
       errors.push(`${group} is cited but has no source URL`);
     }

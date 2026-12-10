@@ -2222,8 +2222,8 @@
             if (code === 'GEN') {
                 text = 'Generic baseline: placeholder values that make no claim about any country. Choose a region, or edit the values below.';
                 style = 'bg-gray-50 border-gray-300 text-gray-700';
-            } else if (p.standards.origin === 'generic') {
-                text = `No standards data for ${p.name} yet. The generic baseline is used: placeholder standards, loads and hazard defaults. Edit them below, or choose a region with data.`;
+            } else if (p.loads.origin === 'generic' || p.hazardDefaults.origin === 'generic') {
+                text = `No loads or hazard data for ${p.name} yet. The generic placeholders are used for those values. Standard names are shown where known. Edit the values below, or check them against the local code.`;
                 style = 'bg-amber-50 border-amber-300 text-amber-900';
             } else if (p.standards.status === 'cited') {
                 text = `Standards for ${p.name} are cited from a source.`;

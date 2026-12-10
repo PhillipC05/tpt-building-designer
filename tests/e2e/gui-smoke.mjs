@@ -171,7 +171,7 @@ try {
     await page.selectOption('#param-region', 'JP');
     await page.evaluate(() => { document.querySelector('details[data-sec="region"]').open = true; });
     const basis = await page.textContent('#region-basis');
-    if (!/No standards data for Japan/.test(basis)) throw new Error(`basis note says: ${basis}`);
+    if (!/No loads or hazard data for Japan/.test(basis)) throw new Error(`basis note says: ${basis}`);
     // An invalid edit is refused and the field goes back
     await page.fill('#rg-live', '-1');
     await page.dispatchEvent('#rg-live', 'change');

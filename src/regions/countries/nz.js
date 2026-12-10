@@ -1,7 +1,6 @@
-import { ind } from '../provenance.js';
+import { ind, sourced } from '../provenance.js';
 
-// Seeded from the tables that existed before the catalogue (StandardsRegistry, MaterialsRegistry,
-// CodeComplianceChecker). Values are unverified: every group is "indicative" until it is replaced with a cited one.
+// Values are unverified. Standards names are indicative; standardSources gives a source URL for a name where one was found.
 export default {
   code: 'NZ',
   name: "New Zealand",
@@ -14,7 +13,16 @@ export default {
     facade: "NZS 4211:2006",
     fire: "NZS 4512:2019",
     accessibility: "NZS 4121:2001",
-    energy: "NZS 4218:2009"
+    energy: "NZS 4218:2009",
+  }),
+  standardSources: sourced({
+    structural: "https://www.building.govt.nz/building-code-compliance/b-stability/b1-structure/acceptable-solutions-and-verification-methods",
+    wind: null,
+    seismic: "https://www.building.govt.nz/building-code-compliance/b-stability/b1-structure/acceptable-solutions-and-verification-methods",
+    facade: null,
+    fire: null,
+    accessibility: null,
+    energy: null,
   }),
   loads: ind({
     live: 3.5,

@@ -1,20 +1,28 @@
-import { ind } from '../provenance.js';
+import { ind, sourced } from '../provenance.js';
 
-// Seeded from the tables that existed before the catalogue (StandardsRegistry, MaterialsRegistry,
-// CodeComplianceChecker). Values are unverified: every group is "indicative" until it is replaced with a cited one.
+// Values are unverified. Standards names are indicative; standardSources gives a source URL for a name where one was found.
 export default {
   code: 'SG',
   name: "Singapore",
   continent: 'Asia',
   family: null,
   standards: ind({
-    structural: "SS CP 65",
-    wind: "CP 65:1999",
-    seismic: "Not Required",
+    structural: "SS EN 1992-1-1 with SG NA",
+    wind: "SS EN 1991-1-4 with SG NA",
+    seismic: "SS EN 1998-1",
     facade: "SS 533",
     fire: "SS CP 10",
     accessibility: "SS 473",
-    energy: "BCA Green Mark"
+    energy: "BCA Green Mark",
+  }),
+  standardSources: sourced({
+    structural: "https://www1.bca.gov.sg/docs/default-source/docs-corp-regulatory/approveddoc.pdf",
+    wind: "https://www1.bca.gov.sg/docs/default-source/docs-corp-regulatory/approveddoc.pdf",
+    seismic: "https://www1.bca.gov.sg/docs/default-source/docs-corp-regulatory/approveddoc.pdf",
+    facade: null,
+    fire: null,
+    accessibility: null,
+    energy: null,
   }),
   loads: ind({
     live: 3,

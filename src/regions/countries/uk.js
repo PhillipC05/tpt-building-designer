@@ -1,20 +1,28 @@
-import { ind } from '../provenance.js';
+import { ind, sourced } from '../provenance.js';
 
-// Seeded from the tables that existed before the catalogue (StandardsRegistry, MaterialsRegistry,
-// CodeComplianceChecker). Values are unverified: every group is "indicative" until it is replaced with a cited one.
+// Values are unverified. Standards names are indicative; standardSources gives a source URL for a name where one was found.
 export default {
   code: 'UK',
   name: "United Kingdom",
   continent: 'Europe',
   family: null,
   standards: ind({
-    structural: "BS 8110",
+    structural: "BS EN 1992-1-1 with UK National Annex",
     wind: "BS EN 1991-1-4 NA",
     seismic: "BS EN 1998-1 NA",
     facade: "BS 8210",
     fire: "BS 9999",
     accessibility: "BS 8300",
-    energy: "Part L"
+    energy: "Part L",
+  }),
+  standardSources: sourced({
+    structural: "https://knowledge.bsigroup.com/products/uk-national-annex-to-eurocode-2-design-of-concrete-structures-general-rules-and-rules-for-buildings",
+    wind: null,
+    seismic: null,
+    facade: null,
+    fire: null,
+    accessibility: null,
+    energy: null,
   }),
   loads: ind({
     live: 2.5,

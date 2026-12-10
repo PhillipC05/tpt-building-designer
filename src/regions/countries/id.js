@@ -1,20 +1,28 @@
-import { ind } from '../provenance.js';
+import { ind, sourced } from '../provenance.js';
 
-// Seeded from the tables that existed before the catalogue (StandardsRegistry, MaterialsRegistry,
-// CodeComplianceChecker). Values are unverified: every group is "indicative" until it is replaced with a cited one.
+// Values are unverified. Standards names are indicative; standardSources gives a source URL for a name where one was found.
 export default {
   code: 'ID',
   name: "Indonesia",
   continent: 'Asia',
   family: null,
   standards: ind({
-    structural: "SNI 03-1726",
-    wind: "SNI 03-1732",
-    seismic: "SNI 1726-2019",
+    structural: "SNI 2847:2019",
+    wind: "SNI 1727:2020",
+    seismic: "SNI 1726:2019",
     facade: "Generic",
     fire: "SNI 03-1741",
     accessibility: "Generic",
-    energy: "SNI 03-6462"
+    energy: "SNI 03-6462",
+  }),
+  standardSources: sourced({
+    structural: null,
+    wind: null,
+    seismic: "https://iisee.kenken.go.jp/worldlist/Web/27_Indonesia.htm",
+    facade: null,
+    fire: null,
+    accessibility: null,
+    energy: null,
   }),
   loads: ind({
     live: 3,

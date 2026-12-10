@@ -1,12 +1,29 @@
-import { ind } from '../provenance.js';
+import { ind, sourced } from '../provenance.js';
 
-// Seeded from the tables that existed before the catalogue (StandardsRegistry, MaterialsRegistry,
-// CodeComplianceChecker). Values are unverified: every group is "indicative" until it is replaced with a cited one.
+// Values are unverified. Standards names are indicative; standardSources gives a source URL for a name where one was found.
 export default {
   code: 'CA',
   name: "Canada",
   continent: 'North America',
   family: null,
+  standards: ind({
+    structural: "CSA A23.3 (via NBC 2020 Part 4)",
+    wind: "NBC 2020 Part 4",
+    seismic: "NBC 2020 Part 4",
+    facade: "Not set",
+    fire: "NBC 2020 Part 3",
+    accessibility: "CSA B651",
+    energy: "NECB 2020",
+  }),
+  standardSources: sourced({
+    structural: null,
+    wind: "https://nrc.canada.ca/en/certifications-evaluations-standards/codes-canada/codes-canada-publications/national-building-code-canada-2020",
+    seismic: "https://nrc.canada.ca/en/certifications-evaluations-standards/codes-canada/codes-canada-publications/national-building-code-canada-2020",
+    facade: null,
+    fire: null,
+    accessibility: null,
+    energy: null,
+  }),
   pricingFactor: ind(1.08),
   compliance: ind({
     codes: ["NBC 2020", "CSA", "NFCC"],

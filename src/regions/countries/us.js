@@ -1,7 +1,6 @@
-import { ind } from '../provenance.js';
+import { ind, sourced } from '../provenance.js';
 
-// Seeded from the tables that existed before the catalogue (StandardsRegistry, MaterialsRegistry,
-// CodeComplianceChecker). Values are unverified: every group is "indicative" until it is replaced with a cited one.
+// Values are unverified. Standards names are indicative; standardSources gives a source URL for a name where one was found.
 export default {
   code: 'US',
   name: "United States",
@@ -14,7 +13,16 @@ export default {
     facade: "ASTM E283",
     fire: "NFPA 101",
     accessibility: "ADA 2010",
-    energy: "ASHRAE 90.1"
+    energy: "ASHRAE 90.1",
+  }),
+  standardSources: sourced({
+    structural: null,
+    wind: "https://www.asce.org/publications-and-news/codes-and-standards/asce-sei-7-22",
+    seismic: "https://www.asce.org/publications-and-news/codes-and-standards/asce-sei-7-22",
+    facade: null,
+    fire: null,
+    accessibility: null,
+    energy: null,
   }),
   loads: ind({
     live: 2.4,

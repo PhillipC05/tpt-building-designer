@@ -1,12 +1,29 @@
-import { ind } from '../provenance.js';
+import { ind, sourced } from '../provenance.js';
 
-// Seeded from the tables that existed before the catalogue (StandardsRegistry, MaterialsRegistry,
-// CodeComplianceChecker). Values are unverified: every group is "indicative" until it is replaced with a cited one.
+// Values are unverified. Standards names are indicative; standardSources gives a source URL for a name where one was found.
 export default {
   code: 'DE',
   name: "Germany",
   continent: 'Europe',
   family: null,
+  standards: ind({
+    structural: "DIN EN 1992-1-1 with DIN NA",
+    wind: "DIN EN 1991-1-4 with NA",
+    seismic: "DIN EN 1998-1 with NA",
+    facade: "Not set",
+    fire: "DIN 4102",
+    accessibility: "DIN 18040",
+    energy: "GEG",
+  }),
+  standardSources: sourced({
+    structural: null,
+    wind: "https://www.din.de/en/getting-involved/standards-committees/nabau/publications/wdc-beuth:din21:171219874/DEFAULT/quote",
+    seismic: null,
+    facade: null,
+    fire: null,
+    accessibility: null,
+    energy: null,
+  }),
   pricingFactor: ind(1.22),
   compliance: ind({
     codes: ["DIN 1055", "DIN 4108"],

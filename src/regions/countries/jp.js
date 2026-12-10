@@ -1,12 +1,29 @@
-import { ind } from '../provenance.js';
+import { ind, sourced } from '../provenance.js';
 
-// Seeded from the tables that existed before the catalogue (StandardsRegistry, MaterialsRegistry,
-// CodeComplianceChecker). Values are unverified: every group is "indicative" until it is replaced with a cited one.
+// Values are unverified. Standards names are indicative; standardSources gives a source URL for a name where one was found.
 export default {
   code: 'JP',
   name: "Japan",
   continent: 'Asia',
   family: null,
+  standards: ind({
+    structural: "Building Standards Act (structural provisions)",
+    wind: "Building Standards Act (wind provisions)",
+    seismic: "Building Standards Act (seismic provisions)",
+    facade: "Not set",
+    fire: "Building Standards Act (fire provisions)",
+    accessibility: "Heart Building Act",
+    energy: "Act on Improvement of Energy Consumption Performance",
+  }),
+  standardSources: sourced({
+    structural: "https://www.japaneselawtranslation.go.jp/en/laws/view/4024/en",
+    wind: "https://www.japaneselawtranslation.go.jp/en/laws/view/4024/en",
+    seismic: "https://www.japaneselawtranslation.go.jp/en/laws/view/4024/en",
+    facade: null,
+    fire: "https://www.japaneselawtranslation.go.jp/en/laws/view/4024/en",
+    accessibility: null,
+    energy: null,
+  }),
   pricingFactor: ind(1.37),
   compliance: ind({
     codes: ["JIS", "Building Standards Law"],

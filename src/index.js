@@ -64,6 +64,7 @@ import EPDIntegration from './modules/EPDIntegration.js';
 import LivePricingIntegration from './modules/LivePricingIntegration.js';
 import PrimaveraExporter from './modules/PrimaveraExporter.js';
 import GISContextLoader from './modules/GISContextLoader.js';
+import SiteDataImporter from './modules/SiteDataImporter.js';
 import ArtificialLightingDesign from './modules/ArtificialLightingDesign.js';
 import SpecificationWriter from './modules/SpecificationWriter.js';
 import BuildingConsentPackGenerator from './output/BuildingConsentPackGenerator.js';
@@ -164,6 +165,7 @@ export function createSkyscraper({ parameters = {}, region = 'NZ' } = {}) {
     skyscraper.livePricing = new LivePricingIntegration();
     skyscraper.primaveraExporter = new PrimaveraExporter(skyscraper);
     skyscraper.gisContext = new GISContextLoader(skyscraper);
+    skyscraper.siteData = new SiteDataImporter(skyscraper);
     
     // Standard gap completions
     skyscraper.lighting = new ArtificialLightingDesign(skyscraper);

@@ -42,8 +42,9 @@ export class StructuralEngine {
         
         // Wall thickness increases with height and seismic demand
         // Base: thicker for seismic resistance and wind pressure
-        const seismicFactor = standardsRegistry.getRegionalFactor('seismicZoneFactor');
-        const windFactor = standardsRegistry.getRegionalFactor('windLoadFactor');
+        const siteFactors = this.building.siteData?.currentFactors?.() ?? {};
+        const seismicFactor = siteFactors.seismicZoneFactor ?? standardsRegistry.getRegionalFactor('seismicZoneFactor');
+        const windFactor = siteFactors.windLoadFactor ?? standardsRegistry.getRegionalFactor('windLoadFactor');
         const heightFactor = b.totalHeight / 200; // Normalized to 200m reference
         
         // NZS 3101 minimum core wall thickness = max(200mm, H/16) for seismic, but shear walls need more
@@ -180,7 +181,7 @@ export class StructuralEngine {
     calculateFoundations() {
         const b = this.building;
         const p = b.parameters;
-        const seismicFactor = standardsRegistry.getRegionalFactor('seismicZoneFactor');
+        const seismicFactor = this.building.siteData?.currentFactors?.().seismicZoneFactor ?? standardsRegistry.getRegionalFactor('seismicZoneFactor');
         
         // Total building weight in kN
         const totalWeightKN = b.totalWeight * 9.81 / 1000;

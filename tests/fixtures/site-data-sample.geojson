@@ -1,0 +1,113 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "kind": "height_limit",
+        "maxHeightM": 150,
+        "label": "Sample district height limit"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              174.73999999999998,
+              -36.870000000000005
+            ],
+            [
+              174.78,
+              -36.870000000000005
+            ],
+            [
+              174.78,
+              -36.83
+            ],
+            [
+              174.73999999999998,
+              -36.83
+            ],
+            [
+              174.73999999999998,
+              -36.870000000000005
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "kind": "parcel",
+        "frontSetbackM": 5,
+        "sideSetbackM": 5,
+        "rearSetbackM": 5,
+        "label": "Sample parcel"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              174.7594,
+              -36.850500000000004
+            ],
+            [
+              174.76059999999998,
+              -36.850500000000004
+            ],
+            [
+              174.76059999999998,
+              -36.8495
+            ],
+            [
+              174.7594,
+              -36.8495
+            ],
+            [
+              174.7594,
+              -36.850500000000004
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "kind": "hazard",
+        "seismicZoneFactor": 0.13,
+        "windLoadFactor": 1,
+        "label": "Sample hazard zone"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              174.73999999999998,
+              -36.870000000000005
+            ],
+            [
+              174.78,
+              -36.870000000000005
+            ],
+            [
+              174.78,
+              -36.83
+            ],
+            [
+              174.73999999999998,
+              -36.83
+            ],
+            [
+              174.73999999999998,
+              -36.870000000000005
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

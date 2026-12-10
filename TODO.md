@@ -82,8 +82,8 @@ Last Updated: 09/12/2026
 
 ## 💡 FEATURE IDEAS — STATUS
 
-- [ ] Consent-aware massing: needs district-plan height and setback data for each site (no source in the repo)
-- [ ] Site-specific wind and seismic from lat/lng: needs hazard-map data (NZS 1170.2 / 1170.5 zones) to be checked against the standard
+- [x] Consent-aware massing from user-supplied data: GeoJSON height limits and parcel setbacks (src/modules/SiteDataImporter.js). Footprint is checked against the parcel bounding box, assuming a centred, rectangular parcel. Sample: tests/fixtures/site-data-sample.geojson
+- [x] Site-specific wind and seismic from user-supplied hazard zones: the file's factors are used by StructuralEngine when a site is set, falling back to regional defaults. The factors are NOT checked against NZS 1170.2 / 1170.5 (the file is trusted)
 - [x] Tool-using AI assistant (Anthropic): `get_building_summary` and `set_parameter` tools; out-of-range values rejected, not clamped; GUI refreshes after changes. Unit-tested with a scripted provider; NOT tested against the live API (no key here)
 - [x] BCF 2.1 import and export: real `.bcf` zip archives with XML topics and comments (src/core/BcfArchive.js, BcfMarkup.js), verified with Python zipfile and xml.etree
 
@@ -109,8 +109,8 @@ Last Updated: 09/12/2026
 ## 💡 PLATFORM REVIEW — FEATURE IDEAS
 
 - [x] Shareable design links: "Copy Share Link" button; parameters in the URL fragment, never sent to a server (tested in browser)
-- [ ] Consent-aware massing — use `GISContextLoader` to pull height limits/setbacks and flag breaches live
-- [ ] Site-specific wind and seismic inputs derived from lat/lng
+- [x] Consent-aware massing — user-supplied site file checked after a GIS lookup (GUI shows breaches). The GIS lookup itself does not supply height limits or setbacks
+- [x] Site-specific wind and seismic inputs from user-supplied hazard zones at the looked-up site (not checked against the standard)
 - [x] Pareto comparison: `--sweep a:b:c` on the CLI, cost and carbon per m² vs lettable area (table, not a GUI chart)
 - [x] Tool-using AI assistant — chat can apply parameter changes, not just answer questions
 - [x] BCF 2.1 import and export: done (see the PLATFORM REVIEW section)

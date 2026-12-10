@@ -311,6 +311,12 @@
                             <button id="gis-load-btn" data-tip="Looks up the address on OpenStreetMap for nearby buildings, streets and amenities. No API key needed." class="w-full bg-teal-600 text-white py-1.5 rounded text-sm hover:bg-teal-700">Load Site Context</button>
                             <div id="gis-status" class="text-xs text-gray-500"></div>
                             <div id="gis-summary" class="text-xs bg-teal-50 border border-teal-200 rounded p-2 hidden"></div>
+                            <div class="pt-2 border-t space-y-1">
+                                <label class="block text-sm font-medium text-gray-700" data-tip="A GeoJSON file of height limits, parcel setbacks and hazard zones for your site. Nothing is uploaded; it stays in this browser.">Site data file (GeoJSON) <span class="help-icon">?</span></label>
+                                <input type="file" id="site-data-file" accept=".geojson,.json,application/geo+json" class="text-xs w-full">
+                                <div id="site-data-status" class="text-xs text-gray-500">No site data loaded</div>
+                                <div id="site-data-check" class="text-xs bg-amber-50 border border-amber-200 rounded p-2 hidden"></div>
+                            </div>
                         </div>
                     </details>
                 </div>
@@ -1319,6 +1325,7 @@
             try {
                 const ctx = await gisLoader.loadSiteContext(address);
                 statusEl.textContent = `Loaded: ${ctx.displayName.substring(0, 50)}`;
+                runSiteCheck(ctx.coordinates.lat, ctx.coordinates.lng);
                 summaryEl.classList.remove('hidden');
                 summaryEl.innerHTML = `
                     <strong>${ctx.summary.characterDescription}</strong><br>
@@ -1966,6 +1973,46 @@
         }
         document.getElementById('helpBtn').addEventListener('click', showHelp);
         if (!localStorage.getItem(TOUR_KEY)) startTour(0);
+
+        // ── Site data (user-supplied GeoJSON): height limits, setbacks, hazard factors ──
+        function runSiteCheck(lat, lng) {
+            const el = document.getElementById('site-data-check');
+            const imp = skyscraper.siteData;
+            if (!imp || imp.features.length === 0) { el.classList.add('hidden'); return; }
+            imp.setSite(lat, lng);
+            const r = imp.checkMassing();
+            const headline = {
+                compliant: '✅ Within the site data limits',
+                breach: '⚠️ Breaches the site data',
+                no_data: 'No site data covers this location',
+            }[r.status];
+            const items = r.issues.map(i => `<li>${escapeHtml(i)}</li>`).join('');
+            const factors = [];
+            if (r.lookup.seismicZoneFactor !== null) factors.push(`seismic zone factor ${r.lookup.seismicZoneFactor}`);
+            if (r.lookup.windLoadFactor !== null) factors.push(`wind factor ${r.lookup.windLoadFactor}`);
+            el.innerHTML = `<strong>${headline}</strong>${items ? `<ul class="list-disc ml-4">${items}</ul>` : ''}${
+                factors.length ? `<div class="mt-1">Site factors: ${factors.join(', ')}. Press Update Building Model to apply them to the structural results.</div>` : ''}`;
+            el.classList.remove('hidden');
+        }
+
+        document.getElementById('site-data-file').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            const status = document.getElementById('site-data-status');
+            if (!file) return;
+            try {
+                const s = skyscraper.siteData.load(await file.text(), file.name);
+                status.classList.remove('text-red-600');
+                status.textContent = `Loaded ${file.name}: ${s.heightLimits} height limit(s), ${s.parcels} parcel(s), ${s.hazardZones} hazard zone(s)`;
+                toast('Site data loaded', 'success');
+                if (skyscraper.siteData.site) runSiteCheck(skyscraper.siteData.site.lat, skyscraper.siteData.site.lng);
+                else document.getElementById('site-data-check').textContent = 'Look up the site with Load Site Context to check it against this data.';
+                document.getElementById('site-data-check').classList.remove('hidden');
+            } catch (err) {
+                status.classList.add('text-red-600');
+                status.textContent = `Could not load site data: ${err.message}`;
+                toast(`Site data rejected: ${err.message}`, 'error', 6000);
+            }
+        });
     </script>
 </body>
 </html>

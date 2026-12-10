@@ -1,0 +1,154 @@
+import { describe, it, expect } from 'vitest';
+import SiteDataImporter, { SiteDataError } from '../src/modules/SiteDataImporter.js';
+import { BuildingModel } from '../src/core/BuildingModel.js';
+
+const SITE = { lat: -36.85, lng: 174.76 };
+
+// Rectangle of the given size in metres, centred on the site (GeoJSON [lng, lat] order).
+function rectangle(widthM, depthM, centre = SITE) {
+  const dLat = depthM / 2 / 110540;
+  const dLng = widthM / 2 / (111320 * Math.cos((centre.lat * Math.PI) / 180));
+  const { lat, lng } = centre;
+  return {
+    type: 'Polygon',
+    coordinates: [[
+      [lng - dLng, lat - dLat], [lng + dLng, lat - dLat],
+      [lng + dLng, lat + dLat], [lng - dLng, lat + dLat], [lng - dLng, lat - dLat],
+    ]],
+  };
+}
+
+const collection = (features) => ({ type: 'FeatureCollection', features });
+const parcel = (widthM, depthM, setbacks = { frontSetbackM: 5, sideSetbackM: 5, rearSetbackM: 5 }) =>
+  ({ type: 'Feature', properties: { kind: 'parcel', ...setbacks }, geometry: rectangle(widthM, depthM) });
+const heightLimit = (maxHeightM, widthM = 400, depthM = 400) =>
+  ({ type: 'Feature', properties: { kind: 'height_limit', maxHeightM }, geometry: rectangle(widthM, depthM) });
+
+function buildingWith(storeys, width = 42, depth = 42) {
+  return new BuildingModel({ storeys, buildingWidth: width, buildingDepth: depth, typicalFloorHeight: 3.6 });
+}
+
+describe('loading site data', () => {
+  it('counts features by kind', () => {
+    const imp = new SiteDataImporter(buildingWith(20));
+    const s = imp.load(collection([heightLimit(60), parcel(100, 100), {
+      type: 'Feature', properties: { kind: 'hazard', seismicZoneFactor: 0.13 }, geometry: rectangle(400, 400),
+    }]), 'test.geojson');
+    expect(s).toEqual({ source: 'test.geojson', heightLimits: 1, parcels: 1, hazardZones: 1 });
+  });
+
+  it('accepts a JSON string', () => {
+    const imp = new SiteDataImporter(buildingWith(20));
+    expect(imp.load(JSON.stringify(collection([heightLimit(60)]))).heightLimits).toBe(1);
+  });
+
+  it.each([
+    ['not JSON', 'nope{'],
+    ['not a collection', { type: 'Feature' }],
+    ['unknown kind', collection([{ type: 'Feature', properties: { kind: 'road' }, geometry: rectangle(10, 10) }])],
+    ['point geometry', collection([{ type: 'Feature', properties: { kind: 'height_limit', maxHeightM: 30 }, geometry: { type: 'Point', coordinates: [174, -36] } }])],
+    ['zero height limit', collection([heightLimit(0)])],
+    ['negative setback', collection([parcel(50, 50, { frontSetbackM: -1, sideSetbackM: 5, rearSetbackM: 5 })])],
+    ['seismic factor out of range', collection([{ type: 'Feature', properties: { kind: 'hazard', seismicZoneFactor: 1.5 }, geometry: rectangle(10, 10) }])],
+    ['hazard with no factor', collection([{ type: 'Feature', properties: { kind: 'hazard' }, geometry: rectangle(10, 10) }])],
+  ])('rejects %s', (_, input) => {
+    const imp = new SiteDataImporter(buildingWith(20));
+    expect(() => imp.load(input)).toThrow(SiteDataError);
+  });
+
+  it('keeps the previous data when a new file is invalid', () => {
+    const imp = new SiteDataImporter(buildingWith(20));
+    imp.load(collection([heightLimit(60)]));
+    expect(() => imp.load(collection([heightLimit(-5)]))).toThrow(SiteDataError);
+    expect(imp.summary().heightLimits).toBe(1);
+  });
+});
+
+describe('lookup at a location', () => {
+  it('finds the height limit and parcel that contain the site', () => {
+    const imp = new SiteDataImporter(buildingWith(20));
+    imp.load(collection([heightLimit(60), parcel(100, 100)]));
+    const found = imp.lookup(SITE.lat, SITE.lng);
+    expect(found.heightLimitM).toBe(60);
+    expect(found.setbacks).toEqual({ front: 5, side: 5, rear: 5 });
+    expect(found.parcelSize.width).toBeCloseTo(100, 0);
+    expect(found.parcelSize.depth).toBeCloseTo(100, 0);
+  });
+
+  it('returns nulls well away from any polygon', () => {
+    const imp = new SiteDataImporter(buildingWith(20));
+    imp.load(collection([parcel(100, 100)]));
+    const found = imp.lookup(SITE.lat + 1, SITE.lng + 1);
+    expect(found.heightLimitM).toBeNull();
+    expect(found.setbacks).toBeNull();
+  });
+
+  it('uses the most restrictive height limit where several overlap', () => {
+    const imp = new SiteDataImporter(buildingWith(20));
+    imp.load(collection([heightLimit(120), heightLimit(45)]));
+    expect(imp.lookup(SITE.lat, SITE.lng).heightLimitM).toBe(45);
+  });
+});
+
+describe('massing check', () => {
+  it('flags a building taller than the height limit', () => {
+    const imp = new SiteDataImporter(buildingWith(30)); // about 108 m
+    imp.load(collection([heightLimit(60)]));
+    imp.setSite(SITE.lat, SITE.lng);
+    const result = imp.checkMassing();
+    expect(result.status).toBe('breach');
+    expect(result.issues.join(' ')).toMatch(/exceeds the 60 m limit/);
+  });
+
+  it('flags a footprint wider than the parcel allows after side setbacks', () => {
+    const imp = new SiteDataImporter(buildingWith(20, 42, 20)); // 42 m wide
+    imp.load(collection([parcel(40, 60, { frontSetbackM: 5, sideSetbackM: 5, rearSetbackM: 5 })]));
+    imp.setSite(SITE.lat, SITE.lng);
+    const result = imp.checkMassing();
+    expect(result.status).toBe('breach');
+    expect(result.issues.join(' ')).toMatch(/Width 42 m exceeds/);
+  });
+
+  it('reports compliant when the building fits the limit and the parcel', () => {
+    const imp = new SiteDataImporter(buildingWith(20, 42, 42)); // about 72 m
+    imp.load(collection([heightLimit(200), parcel(120, 120)]));
+    imp.setSite(SITE.lat, SITE.lng);
+    expect(imp.checkMassing()).toMatchObject({ status: 'compliant', issues: [] });
+  });
+
+  it('reports no_data when nothing covers the site', () => {
+    const imp = new SiteDataImporter(buildingWith(20));
+    imp.load(collection([parcel(100, 100)]));
+    imp.setSite(SITE.lat + 1, SITE.lng + 1);
+    expect(imp.checkMassing().status).toBe('no_data');
+  });
+
+  it('requires a site location', () => {
+    const imp = new SiteDataImporter(buildingWith(20));
+    imp.load(collection([heightLimit(60)]));
+    expect(() => imp.checkMassing()).toThrow(/set a site location/);
+  });
+});
+
+describe('hazard factors', () => {
+  it('returns the site factors the data provides', () => {
+    const imp = new SiteDataImporter(buildingWith(20));
+    imp.load(collection([{
+      type: 'Feature', properties: { kind: 'hazard', seismicZoneFactor: 0.13, windLoadFactor: 1.2 },
+      geometry: rectangle(400, 400),
+    }]));
+    imp.setSite(SITE.lat, SITE.lng);
+    expect(imp.currentFactors()).toEqual({ seismicZoneFactor: 0.13, windLoadFactor: 1.2 });
+  });
+
+  it('returns nothing when no site is set or no hazard zone covers it', () => {
+    const imp = new SiteDataImporter(buildingWith(20));
+    expect(imp.currentFactors()).toEqual({});
+    imp.load(collection([{
+      type: 'Feature', properties: { kind: 'hazard', seismicZoneFactor: 0.13 },
+      geometry: rectangle(10, 10, { lat: SITE.lat + 1, lng: SITE.lng + 1 }),
+    }]));
+    imp.setSite(SITE.lat, SITE.lng);
+    expect(imp.currentFactors()).toEqual({});
+  });
+});

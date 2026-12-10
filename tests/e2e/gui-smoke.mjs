@@ -107,6 +107,13 @@ try {
     if (dir !== 'column') throw new Error(`main row is ${dir}, expected column`);
   });
 
+  await check('site data file loads and reports what it contains', async () => {
+    await page.setInputFiles('#site-data-file', 'tests/fixtures/site-data-sample.geojson');
+    await page.waitForFunction(() => /Loaded site-data-sample/.test(document.getElementById('site-data-status').textContent), null, { timeout: 10000 });
+    const status = await page.textContent('#site-data-status');
+    if (!/1 height limit/.test(status) || !/1 parcel/.test(status)) throw new Error(`unexpected status: ${status}`);
+  });
+
   await check('carbon budget preset updates the budget status', async () => {
     await page.click('[data-preset="NZ_PATHWAY"]');
     await page.waitForFunction(() => /tCO₂e/.test(document.getElementById('carbon-budget-status').textContent), null, { timeout: 15000 });

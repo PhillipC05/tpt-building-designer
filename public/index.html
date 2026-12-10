@@ -114,6 +114,9 @@
                             <div class="space-y-2">
                                 <div class="flex items-center justify-between"><span class="font-medium text-gray-700">Hazard defaults</span><span class="rg-badge rounded px-1.5 py-0.5" data-badge="hazardDefaults"></span></div>
                                 <p class="text-gray-500">National placeholders. A site file or a site-specific value should replace them.</p>
+                                <label id="rg-preset-wrap" class="hidden space-y-1 block" data-tip="Pick a city's hazard value. Each preset is sourced. Choosing one fills the seismic factor below.">Preset
+                                    <select id="rg-preset" class="param-input"></select>
+                                </label>
                                 <div class="grid grid-cols-2 gap-2">
                                     <label class="space-y-1" data-tip="Multiplier on design wind pressure. Must be above zero.">Wind factor<input type="number" id="rg-wind" data-rg="hazardDefaults" class="param-input" min="0.01" step="any"></label>
                                     <label class="space-y-1" data-tip="Seismic zone factor (peak ground acceleration scale). Zero means no design seismic hazard.">Seismic factor<input type="number" id="rg-seismic" data-rg="hazardDefaults" class="param-input" min="0" step="any"></label>
@@ -123,6 +126,11 @@
                             <div class="space-y-2">
                                 <div class="flex items-center justify-between"><span class="font-medium text-gray-700">Pricing</span><span class="rg-badge rounded px-1.5 py-0.5" data-badge="pricingFactor"></span></div>
                                 <label class="space-y-1 block" data-tip="Multiplier on the reference construction cost rates (1.0 is the reference level). Applies to trade reports and tenders.">Cost factor<input type="number" id="rg-price" data-rg="pricingFactor" class="param-input" min="0.1" max="10" step="any"></label>
+                            </div>
+
+                            <div class="space-y-1">
+                                <div class="font-medium text-gray-700">Sources</div>
+                                <ul id="rg-sources" class="list-disc ml-4 text-gray-600 break-all"></ul>
                             </div>
 
                             <div class="flex flex-wrap gap-2">
@@ -517,6 +525,7 @@
         import { ThreeDViewer } from '../src/modules/ThreeDViewer.js';
         import { RenderingEngine } from '../src/modules/RenderingEngine.js';
         import { list as listRegions, resolve as resolveRegion, has as regionHas, validateOverrides as validateRegionOverrides } from '../src/regions/index.js';
+        import { presetsFor } from '../src/regions/hazardPresets.js';
         import { user } from '../src/regions/provenance.js';
         import { exportProfile as exportRegionProfile, parseProfile as parseRegionProfile } from '../src/regions/userProfile.js';
         import standardsRegistry from '../src/core/StandardsRegistry.js';
@@ -2210,6 +2219,24 @@
             set('rg-wind', p.hazardDefaults.value.wind);
             set('rg-seismic', p.hazardDefaults.value.seismic);
             set('rg-price', p.pricingFactor.value);
+            // Hazard presets, for regions that define them
+            const presets = presetsFor(code);
+            const presetSelect = document.getElementById('rg-preset');
+            document.getElementById('rg-preset-wrap').classList.toggle('hidden', presets.length === 0);
+            presetSelect.innerHTML = '<option value="">Choose a city…</option>' +
+                presets.map((pr, i) => `<option value="${i}">${escapeHtml(pr.label)}</option>`).join('');
+            // Source list: every sourced standard name and value, linked
+            const sources = [];
+            for (const [key, url] of Object.entries(p.standardSources?.value ?? {})) {
+                if (url) sources.push({ label: `${key}: ${p.standards.value[key]}`, url });
+            }
+            for (const [key, url] of Object.entries(p.valueSources?.value ?? {})) {
+                if (url) sources.push({ label: `${key} = ${(([g, f]) => p[g]?.value?.[f])(key.split('.')) ?? ''}`, url });
+            }
+            const list = document.getElementById('rg-sources');
+            list.innerHTML = sources.length
+                ? sources.map(s => `<li><a class="text-blue-700 underline" href="${escapeHtml(s.url)}" target="_blank" rel="noopener">${escapeHtml(s.label)}</a></li>`).join('')
+                : '<li>No sourced values for this region yet. Values shown are placeholders or indicative.</li>';
             for (const el of document.querySelectorAll('.rg-badge')) {
                 const group = p[el.dataset.badge];
                 const b = badgeFor(group);
@@ -2263,6 +2290,13 @@
             renderRegionPanel();
             setStatus('Region data changed. Press Update Building Model to apply it.');
         }
+
+        document.getElementById('rg-preset').addEventListener('change', (e) => {
+            const preset = presetsFor(currentRegionCode())[Number(e.target.value)];
+            if (!preset) return;
+            document.getElementById('rg-seismic').value = preset.seismic;
+            onRegionGroupEdit('hazardDefaults');
+        });
 
         for (const el of document.querySelectorAll('[data-rg]')) {
             el.addEventListener('change', () => onRegionGroupEdit(el.dataset.rg));

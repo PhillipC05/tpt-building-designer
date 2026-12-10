@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { REGION_CODES } from '../src/core/RequestValidation.js';
 import { exportProfile, parseProfile, RegionProfileError } from '../src/regions/userProfile.js';
 import catalogue, { createCatalogue, validateProfile, GROUPS } from '../src/regions/index.js';
+import COUNTRIES from '../src/regions/countries/index.js';
+import { presetsFor, HAZARD_PRESETS } from '../src/regions/hazardPresets.js';
 import { ind, cite, user } from '../src/regions/provenance.js';
 import standardsRegistry from '../src/core/StandardsRegistry.js';
 import materialsRegistry from '../src/core/MaterialsRegistry.js';
@@ -191,6 +193,46 @@ describe('generic baseline and where values come from', () => {
       }
     }
     expect(cited).toBeGreaterThan(30);
+  });
+
+  it('sources the US office live load and the NZ seismic value, with the page each comes from', () => {
+    const us = catalogue.resolve('US');
+    expect(us.loads.value.live).toBe(2.4);
+    expect(us.valueSources.value['loads.live']).toMatch(/^https:\/\/www\.iccsafe\.org/);
+    const nz = catalogue.resolve('NZ');
+    expect(nz.hazardDefaults.value.seismic).toBe(0.4);
+    expect(nz.valueSources.value['hazardDefaults.seismic']).toMatch(/z-values-seismic-risk$/);
+  });
+
+  it('rejects value sources for fields that cannot carry one, and non-https URLs', () => {
+    const base = { code: 'XA', name: 'Alpha', continent: 'Asia', family: null };
+    expect(validateProfile({ ...base, valueSources: { value: { 'compliance.x': null }, status: 'cited', source: null } }).join()).toMatch(/use one of/);
+    expect(validateProfile({ ...base, valueSources: { value: { 'loads.live': 'http://insecure.example' }, status: 'cited', source: null } }).join()).toMatch(/https URL or null/);
+    expect(validateProfile({ ...base, valueSources: { value: { 'loads.live': 'https://ok.example' }, status: 'cited', source: null } })).toEqual([]);
+  });
+
+  it('sets every loads field and every hazard field when a country sets any of them', () => {
+    for (const c of COUNTRIES) {
+      if (c.loads) expect(Object.keys(c.loads.value).sort(), `${c.code} loads`).toEqual(['live', 'snow', 'temperatureRange']);
+      if (c.hazardDefaults) expect(Object.keys(c.hazardDefaults.value).sort(), `${c.code} hazard`).toEqual(['seismic', 'wind']);
+    }
+  });
+
+  it('lists a value source for every loads and hazard field a country sets, sourced or null', () => {
+    const fields = ['loads.live', 'loads.snow', 'loads.temperatureRange', 'hazardDefaults.wind', 'hazardDefaults.seismic'];
+    for (const c of COUNTRIES) {
+      if (!c.loads && !c.hazardDefaults) continue;
+      expect(c.valueSources, `${c.code} needs valueSources`).toBeDefined();
+      expect(Object.keys(c.valueSources.value).sort(), c.code).toEqual([...fields].sort());
+    }
+  });
+
+  it('gives each NZ hazard preset a source and a Z factor the page states', () => {
+    const presets = presetsFor('NZ');
+    expect(presets.map(p => p.seismic)).toEqual([0.13, 0.4]);
+    for (const pr of presets) expect(pr.source).toMatch(/^https:\/\/www\.building\.govt\.nz/);
+    expect(presetsFor('US')).toEqual([]);
+    expect(Object.keys(HAZARD_PRESETS)).toEqual(['NZ']);
   });
 
   it('corrects the standards that the sources show are superseded', () => {

@@ -202,6 +202,19 @@ try {
     await page.selectOption('#param-region', 'NZ');
   });
 
+  await check('NZ hazard preset fills the seismic factor, and sources are listed', async () => {
+    await page.selectOption('#param-region', 'NZ');
+    await page.evaluate(() => { document.querySelector('details[data-sec="region"]').open = true; });
+    await page.waitForFunction(() => !document.getElementById('rg-preset-wrap').classList.contains('hidden'), null, { timeout: 5000 });
+    await page.selectOption('#rg-preset', { label: 'Auckland (Z 0.13)' });
+    await page.waitForFunction(() => document.getElementById('rg-seismic').value === '0.13', null, { timeout: 5000 });
+    const links = await page.locator('#rg-sources a').count();
+    if (links === 0) throw new Error('no source links shown for NZ');
+    // Put the region back to its default so later checks see the usual values
+    await page.click('#rg-reset');
+    await page.waitForFunction(() => document.getElementById('rg-seismic').value === '0.4', null, { timeout: 5000 });
+  });
+
   await check('every trade report button produces a report', async () => {
     const codes = await page.$$eval('#tab-exports button[data-trade]', els => els.map(e => e.dataset.trade));
     for (const code of codes) {

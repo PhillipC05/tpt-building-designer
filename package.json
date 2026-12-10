@@ -8,7 +8,7 @@
   "scripts": {
     "start": "node src/cli.js",
     "web": "node server.js",
-    "test": "vitest run",
+    "test": "node scripts/run-tests.mjs",
     "test:watch": "vitest",
     "build:css": "tailwindcss -i ./public/styles.css -o ./public/dist/tailwind.css --minify",
     "watch:css": "tailwindcss -i ./public/styles.css -o ./public/dist/tailwind.css --watch",

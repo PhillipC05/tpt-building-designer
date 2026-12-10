@@ -24,15 +24,12 @@ export default {
     accessibility: null,
     energy: null,
   }),
-  loads: ind({
-    live: 2.4,
-    snow: 1.2,
-    temperatureRange: [-20, 40]
-  }),
   hazardDefaults: ind({
     wind: 1.4,
     seismic: 0.3
   }),
+  // Live load: office, IBC 2024 Table 1607.1 (50 psf), sourced below. Snow and temperature are the seeded values, indicative only: ground snow is site-specific (ASCE 7 maps).
+  loads: ind({ live: 2.4, snow: 1.2, temperatureRange: [-20, 40] }),
   pricingFactor: ind(0.92),
   compliance: ind({
     codes: ["IBC 2021", "ADA", "NFPA"],
@@ -102,4 +99,5 @@ export default {
       }
     }
   }),
+  valueSources: sourced({ 'loads.live': 'https://www.iccsafe.org/wp-content/uploads/2024-IBC-Structural.pdf', 'loads.snow': null, 'loads.temperatureRange': null, 'hazardDefaults.wind': null, 'hazardDefaults.seismic': null }),
 };

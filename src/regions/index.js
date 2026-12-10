@@ -14,7 +14,9 @@ import FAMILIES from './families/index.js';
 import COUNTRIES from './countries/index.js';
 import { STATUSES } from './provenance.js';
 
-export const GROUPS = Object.freeze(['standards', 'standardSources', 'loads', 'hazardDefaults', 'traits', 'pricingFactor', 'compliance', 'siteDefaults']);
+export const GROUPS = Object.freeze(['standards', 'standardSources', 'valueSources', 'loads', 'hazardDefaults', 'traits', 'pricingFactor', 'compliance', 'siteDefaults']);
+/** Groups whose values can carry a per-value source map: "group.field" -> URL or null. */
+const SOURCED_GROUPS = ['loads', 'hazardDefaults', 'pricingFactor', 'standards'];
 /** Groups a user may override. */
 export const EDITABLE_GROUPS = Object.freeze(['standards', 'loads', 'hazardDefaults', 'pricingFactor']);
 const PROFILE_KEYS = ['code', 'name', 'continent', 'family', ...GROUPS];
@@ -45,6 +47,17 @@ export function validateProfile(profile) {
     if (g === undefined) continue;
     if (!isPlainObject(g) || !('value' in g)) { errors.push(`${group} must be { value, status, source }`); continue; }
     if (!STATUSES.includes(g.status)) errors.push(`${group}.status must be one of ${STATUSES.join(', ')}`);
+    if (group === 'valueSources') {
+      if (!isPlainObject(g.value)) errors.push('valueSources.value must be an object of "group.field" to URL or null');
+      else {
+        for (const [path, url] of Object.entries(g.value)) {
+          const [g2, field] = path.split('.');
+          if (!SOURCED_GROUPS.includes(g2) || !field) errors.push(`valueSources.${path}: use one of ${SOURCED_GROUPS.join(', ')} with a field name`);
+          if (!(url === null || (typeof url === 'string' && /^https:\/\//.test(url)))) errors.push(`valueSources.${path} must be an https URL or null`);
+        }
+      }
+      continue;
+    }
     if (group === 'standardSources') {
       if (!isPlainObject(g.value)) errors.push('standardSources.value must be an object of name to URL or null');
       else {

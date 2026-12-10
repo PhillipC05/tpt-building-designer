@@ -51,4 +51,5 @@ export default {
     },
     states: null
   }),
+  valueSources: sourced({ 'loads.live': null, 'loads.snow': null, 'loads.temperatureRange': null, 'hazardDefaults.wind': null, 'hazardDefaults.seismic': null }),
 };

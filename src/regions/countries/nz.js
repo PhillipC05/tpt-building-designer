@@ -33,6 +33,7 @@ export default {
     wind: 1.2,
     seismic: 0.4
   }),
+  // Seismic 0.4 is the Wellington zone value (NZS 1170.5:2004). Auckland is 0.13. Set the site's own Z.
   pricingFactor: ind(1),
   // Setbacks match CodeComplianceChecker's NZ defaults. They are not checked against any district plan.
   siteDefaults: ind({ heightLimitM: null, setbacks: { front: 8, side: 5, rear: 6 }, parcelWidthM: null, parcelDepthM: null }),
@@ -53,4 +54,5 @@ export default {
     },
     states: null
   }),
+  valueSources: sourced({ 'loads.live': null, 'loads.snow': null, 'loads.temperatureRange': null, 'hazardDefaults.wind': null, 'hazardDefaults.seismic': 'https://www.building.govt.nz/managing-buildings/managing-earthquake-prone-buildings/how-the-earthquake-prone-building-system-works/z-values-seismic-risk' }),
 };

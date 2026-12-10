@@ -34,4 +34,5 @@ export default {
     seismic: 0.4
   }),
   pricingFactor: ind(0.52),
+  valueSources: sourced({ 'loads.live': null, 'loads.snow': null, 'loads.temperatureRange': null, 'hazardDefaults.wind': null, 'hazardDefaults.seismic': null }),
 };

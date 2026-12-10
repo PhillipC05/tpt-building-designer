@@ -1,4 +1,4 @@
-import { ind } from '../provenance.js';
+import { ind, sourced } from '../provenance.js';
 
 // Values are unverified. Standards names are indicative; standardSources gives a source URL for a name where one was found.
 export default {
@@ -28,4 +28,5 @@ export default {
     developingMarket: true
   }),
   pricingFactor: ind(0.64),
+  valueSources: sourced({ 'loads.live': null, 'loads.snow': null, 'loads.temperatureRange': null, 'hazardDefaults.wind': null, 'hazardDefaults.seismic': null }),
 };

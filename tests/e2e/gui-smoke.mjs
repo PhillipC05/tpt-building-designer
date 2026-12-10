@@ -45,6 +45,8 @@ try {
   await waitForServer();
   browser = await chromium.launch({ channel: CHANNEL || undefined, headless: true });
   const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+  // Skip the first-run tour so its modal does not block the checks below
+  await context.addInitScript(() => localStorage.setItem('tpt_tour_done', '1'));
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
   const page = await context.newPage();
 
@@ -67,6 +69,44 @@ try {
     await page.waitForFunction(b => document.getElementById('stat-height').textContent.trim() !== b, before, { timeout: 15000 });
   });
 
+  await check('out-of-range storeys is flagged and not applied', async () => {
+    const before = await page.textContent('#stat-height');
+    await page.fill('#param-storeys', '500');
+    await page.click('#updateBtn');
+    const invalid = await page.$('#param-storeys:invalid');
+    if (!invalid) throw new Error('storeys 500 was not marked invalid');
+    if ((await page.textContent('#stat-height')) !== before) throw new Error('invalid storeys changed the model');
+    await page.fill('#param-storeys', '60');
+    await page.click('#updateBtn');
+  });
+
+  await check('AI settings dialog opens with focus inside and closes on Escape', async () => {
+    await page.click('#moreMenu > summary');
+    await page.click('#aiSettingsBtn');
+    await page.waitForSelector('#aiSettingsModal', { timeout: 5000 });
+    const focusInside = await page.evaluate(() => !!document.getElementById('aiSettingsModal').contains(document.activeElement));
+    if (!focusInside) throw new Error('focus did not move into the dialog');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#aiSettingsModal', { state: 'detached', timeout: 5000 });
+  });
+
+  await check('carbon budget and GIS inputs are validated', async () => {
+    await page.fill('#carbon-budget-input', '0');
+    await page.click('#carbon-budget-set');
+    if (!(await page.$('#carbon-budget-input:invalid'))) throw new Error('budget 0 was not rejected');
+    await page.fill('#carbon-budget-input', '');
+    await page.fill('#gis-address', '');
+    await page.click('#gis-load-btn');
+    if (!(await page.$('#gis-address:invalid'))) throw new Error('empty GIS address was not rejected');
+  });
+
+  await check('sidebars stack on a narrow window and the page still works', async () => {
+    await page.setViewportSize({ width: 700, height: 900 });
+    const dir = await page.$eval('#main-row', el => getComputedStyle(el).flexDirection);
+    await page.setViewportSize({ width: 1600, height: 1000 });
+    if (dir !== 'column') throw new Error(`main row is ${dir}, expected column`);
+  });
+
   await check('carbon budget preset updates the budget status', async () => {
     await page.click('[data-preset="NZ_PATHWAY"]');
     await page.waitForFunction(() => /tCO₂e/.test(document.getElementById('carbon-budget-status').textContent), null, { timeout: 15000 });
@@ -80,6 +120,17 @@ try {
     await page.click('#closeTradeModal');
   });
 
+  await check('every trade report button produces a report', async () => {
+    const codes = await page.$$eval('#tab-exports button[data-trade]', els => els.map(e => e.dataset.trade));
+    for (const code of codes) {
+      await page.click(`#tab-exports button[data-trade="${code}"]`);
+      await page.waitForFunction(() => /generated successfully|Failed/.test(document.getElementById('statusText').textContent), null, { timeout: 20000 });
+      const status = await page.textContent('#statusText');
+      if (!status.includes('generated successfully')) throw new Error(`${code}: ${status}`);
+      if (await page.$('#closeTradeModal')) await page.click('#closeTradeModal');
+    }
+  });
+
   await check('floor layouts modal opens and closes', async () => {
     await page.click('#floorPlanBtn');
     await page.click('#closeFloorModal');
@@ -91,12 +142,18 @@ try {
     await page.click('#anim-pause');
   });
 
-  await check('save version button runs without error', async () => {
+  await check('save version dialog saves and confirms the location', async () => {
     await page.click('#saveBtn');
+    await page.fill('#saveVersionName', 'Smoke test version');
+    await page.click('.modal-foot button:has-text("Save")');
+    await page.waitForSelector('.modal-backdrop', { state: 'detached', timeout: 5000 });
+    const status = await page.textContent('#statusText');
+    if (!status.includes('this browser')) throw new Error(`status does not say where it saved: ${status}`);
   });
 
   await check('share button copies a link that reproduces the form', async () => {
     await page.fill('#param-storeys', '25');
+    await page.click('#moreMenu > summary');
     await page.click('#shareBtn');
     await page.waitForFunction(() => document.getElementById('statusText').textContent.includes('copied'), null, { timeout: 10000 });
     const url = await page.evaluate(() => navigator.clipboard.readText());
@@ -106,6 +163,7 @@ try {
   });
 
   await check('from-a-brief wizard opens and explains the missing key', async () => {
+    await page.click('#moreMenu > summary');
     await page.click('#briefBtn');
     await page.waitForSelector('#briefModal', { timeout: 5000 });
     const generateDisabled = await page.$eval('#briefGenerate', (b) => b.disabled);
@@ -130,6 +188,7 @@ try {
       });
       await briefPage.goto(BASE, { waitUntil: 'load', timeout: 60000 });
       await briefPage.waitForSelector('#param-storeys', { timeout: 30000 });
+      await briefPage.click('#moreMenu > summary');
       await briefPage.click('#briefBtn');
       await briefPage.fill('#briefText', '18 storey office on a 30 m site');
       await briefPage.click('#briefGenerate');

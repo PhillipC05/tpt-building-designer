@@ -506,6 +506,7 @@ export class MaterialsRegistry {
             'GROUNDWORKS': ['foundations', 'concrete', 'earthworks', 'formwork'],
             'ROOFING': ['roofing', 'waterproofing'],
             'SITEESTABLISHMENT': ['siteestablishment'],
+            'SITEWORKS': ['earthworks', 'siteestablishment'],
             'COMMISSIONING': ['commissioning'],
             'PROFESSIONALSERVICES': ['professionalservices']
         };

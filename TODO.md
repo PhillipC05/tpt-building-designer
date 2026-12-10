@@ -152,3 +152,36 @@ Last Updated: 09/12/2026
 - ✅ All 14 priority improvements completed
 - ✅ New features: 6 core + 4 AI modes + 4 stubs + 4 gap completions — all implemented and wired into the CLI (web GUI not browser-tested)
 - Total system size: ~10,000 LOC
+---
+
+## 🖥️ WEB GUI FIXES & POLISH (in progress)
+
+### Bugs
+- [x] Dialog/modal text hugs window edges — unlayered `* { padding:0 }` in `public/styles.css` overrides Tailwind utilities; move reset into `@layer base`
+- [x] Input boxes need clearer styling — yellow background + visible border via `.param-input` (currently only defined in commented-out CSS)
+- [x] Site Works tab error "Cannot read properties of undefined (reading 'toLocaleString')" — `SITEWORKS` not a valid BOQ trade code; client doesn't check `response.ok`
+- [x] Sidebar trade codes wrong: `SITEESTABLISH` → `SITEESTABLISHMENT`; Commissioning sends `STRUCTURAL`; Professional Services sends `FACADE`
+- [x] Add `SITEWORKS` trade mapping to `MaterialsRegistry.generateTradeSpecificBOQ` (earthworks + siteestablishment) and `BOQ_TRADE_CODES`
+- [x] Save Version doesn't say where it saved — replace `prompt()` with modal; confirm "saved to this browser (localStorage)"; add export `.json` (import also done)
+- [x] Add test: every sidebar trade button returns `success:true` from `/api/v1/generate-trade-report`
+
+### UI Modernisation
+- [x] Collapsible (accordion) left-sidebar sections; open state remembered in localStorage
+- [x] Collapsible right-panel trade lists (Trade Work Packs and Tender Packs)
+- [x] Header cleanup — primary actions visible, secondary actions in a "More" menu
+- [x] Emoji icons kept by decision (SVG icons deferred)
+- [x] Design tokens applied to trade-pack buttons, tender buttons, version cards, sidebar sections and dialogs (`trade-btn`, `card`, `.modal-*`)
+- [ ] Extend the tokens to the remaining buttons and the type scale
+- [x] Tooltips (`data-tip`) on parameters and header buttons, plus "?" help icons beside parameter labels
+- [x] Tooltips for the carbon presets, amenity settings and GIS controls (rendering options use their label tips)
+- [x] Help modal — quick start, glossary, keyboard shortcuts
+- [x] First-run guided tour (4 steps), dismissable and remembered; restart from Help
+- [x] Toast notifications: errors from every status message show as toasts (`setStatus()`); save and import show success toasts; other success messages stay in the status bar
+- [x] Loading spinners on trade reports (button shows a spinner and is disabled while loading)
+- [x] Shared dialog behaviour (Esc, backdrop click, Tab focus trap, initial focus) used by all dialogs: `openModal()` for Save, Help and the tour; `mountDialog()` for Floor Layouts, Trade Pack, From a Brief and AI Settings
+- [x] Ctrl+S to save a version
+- [x] Inline validation for building parameters (out-of-range values are flagged red and not applied)
+- [x] Validation for the carbon budget (must be a positive number) and GIS address (required)
+- [x] Responsive sidebars: below 900px the sidebars stack above and below the 3D view
+- [x] Unit labels: dimension inputs show (m), carbon budget shows tCO₂e
+- [x] Dark mode not planned (decision)

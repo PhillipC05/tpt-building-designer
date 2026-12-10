@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TPT Skyscraper Designer</title>
     <link rel="icon" type="image/x-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🏗️%3C/text%3E%3C/svg%3E">
-    <link rel="stylesheet" href="/styles.css">
     <link rel="stylesheet" href="/dist/tailwind.css">
     <!--
     <style>
@@ -21,49 +20,55 @@
         <!-- Header -->
         <header class="bg-slate-900 text-white px-6 py-3 flex justify-between items-center">
             <h1 class="text-xl font-bold">🏗️ TPT Skyscraper Designer</h1>
-            <div class="flex gap-4">
-                <button id="saveBtn" class="bg-blue-600 px-4 py-1.5 rounded hover:bg-blue-700">💾 Save Version</button>
-                <button id="shareBtn" class="bg-teal-600 px-4 py-1.5 rounded hover:bg-teal-700">🔗 Copy Share Link</button>
-                <button id="exportBtn" class="bg-green-600 px-4 py-1.5 rounded hover:bg-green-700">📦 Export Trade Packs</button>
-            <button id="floorPlanBtn" class="bg-orange-600 px-4 py-1.5 rounded hover:bg-orange-700">📐 Floor Layouts</button>
-            <button id="compareBtn" class="bg-purple-600 px-4 py-1.5 rounded hover:bg-purple-700">📊 Compare Designs</button>
-            <button id="briefBtn" class="bg-indigo-600 px-4 py-1.5 rounded hover:bg-indigo-700">📝 From a Brief</button>
-            <button id="aiSettingsBtn" class="bg-slate-600 px-4 py-1.5 rounded hover:bg-slate-500">⚙️ AI Settings</button>
+            <div class="flex items-center gap-3">
+                <button id="saveBtn" class="bg-blue-600 px-4 py-1.5 rounded hover:bg-blue-700" data-tip="Save the current design to this browser (Ctrl+S)">💾 Save Version</button>
+                <button id="exportBtn" class="bg-green-600 px-4 py-1.5 rounded hover:bg-green-700" data-tip="Trade work packs and tender documents">📦 Export Trade Packs</button>
+                <button id="floorPlanBtn" class="bg-orange-600 px-4 py-1.5 rounded hover:bg-orange-700" data-tip="Open 2D floor plans for each level">📐 Floor Layouts</button>
+                <button id="helpBtn" class="bg-slate-700 px-4 py-1.5 rounded hover:bg-slate-600" data-tip="Quick start, glossary and keyboard shortcuts">❓ Help</button>
+                <details id="moreMenu" class="relative">
+                    <summary class="list-none cursor-pointer bg-slate-600 px-4 py-1.5 rounded hover:bg-slate-500 select-none" data-tip="More actions">⋯ More</summary>
+                    <div class="absolute right-0 mt-2 w-56 bg-white text-slate-800 rounded-lg shadow-xl border p-1 z-50 flex flex-col">
+                        <button id="shareBtn" class="menu-item text-left px-3 py-2 rounded hover:bg-slate-100" data-tip="Copy a link that reopens this design">🔗 Copy Share Link</button>
+                        <button id="compareBtn" class="menu-item text-left px-3 py-2 rounded hover:bg-slate-100" data-tip="Compare two or more saved designs">📊 Compare Designs</button>
+                        <button id="briefBtn" class="menu-item text-left px-3 py-2 rounded hover:bg-slate-100" data-tip="Turn a written development brief into parameters">📝 From a Brief</button>
+                        <button id="aiSettingsBtn" class="menu-item text-left px-3 py-2 rounded hover:bg-slate-100" data-tip="Optional AI assistant — API key stays in this browser">⚙️ AI Settings</button>
+                    </div>
+                </details>
             </div>
         </header>
 
         <!-- Main Content -->
-        <div class="flex-1 flex overflow-hidden">
+        <div id="main-row" class="flex-1 flex overflow-hidden">
             <!-- Left Sidebar - Parameters -->
             <div class="w-80 bg-white border-r overflow-y-auto p-4">
                 <div class="space-y-6">
-                    <div>
-                        <h2 class="text-lg font-semibold mb-3 border-b pb-2">Building Parameters</h2>
+                    <details class="sec" data-sec="params" open>
+                        <summary>Building Parameters</summary>
                         
                         <div class="space-y-4">
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Storeys</label>
+                                <label class="block text-sm font-medium text-gray-700 mb-1" data-tip="Number of above-ground floors. Drives height, structure and cost.">Storeys <span class="help-icon">?</span></label>
                                 <input type="number" id="param-storeys" class="param-input" value="60" min="1" max="200">
                             </div>
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Building Width (m)</label>
+                                <label class="block text-sm font-medium text-gray-700 mb-1" data-tip="Plan width of the tower footprint in metres.">Building Width (m) <span class="help-icon">?</span></label>
                                 <input type="number" id="param-width" class="param-input" value="42" step="0.1" min="10" max="100">
                             </div>
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Building Depth (m)</label>
+                                <label class="block text-sm font-medium text-gray-700 mb-1" data-tip="Plan depth of the tower footprint in metres.">Building Depth (m) <span class="help-icon">?</span></label>
                                 <input type="number" id="param-depth" class="param-input" value="42" step="0.1" min="10" max="100">
                             </div>
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Typical Floor Height (m)</label>
+                                <label class="block text-sm font-medium text-gray-700 mb-1" data-tip="Floor-to-floor height of a typical storey, including the structure.">Typical Floor Height (m) <span class="help-icon">?</span></label>
                                 <input type="number" id="param-floorHeight" class="param-input" value="3.9" step="0.1" min="2.4" max="6">
                             </div>
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Core Ratio</label>
+                                <label class="block text-sm font-medium text-gray-700 mb-1" data-tip="Share of the floor plate given to the lift/stair core. Typical range 15–35%.">Core Ratio <span class="help-icon">?</span></label>
                                 <input type="range" id="param-coreRatio" class="w-full" value="0.22" min="0.15" max="0.35" step="0.01">
                                 <span id="coreRatioValue" class="text-sm text-gray-500">22%</span>
                             </div>
             <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Region</label>
+                <label class="block text-sm font-medium text-gray-700 mb-1" data-tip="Sets the building code, wind/seismic factors and pricing used for costs.">Region <span class="help-icon">?</span></label>
                 <select id="param-region" class="param-input">
                     <optgroup label="Oceania">
                         <option value="NZ">New Zealand</option>
@@ -120,22 +125,22 @@
                                 🔄 Update Building Model
                             </button>
                         </div>
-                    </div>
+                    </details>
 
                     <!-- Floor Amenity Assignment -->
-                    <div>
-                        <h2 class="text-lg font-semibold mb-3 border-b pb-2">Floor Amenity Assignment</h2>
+                    <details class="sec" data-sec="amenity" open>
+                        <summary>Floor Amenity Assignment</summary>
                         
                         <div class="space-y-4">
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Select Level</label>
+                                <label class="block text-sm font-medium text-gray-700 mb-1" data-tip="Choose the floor to assign an amenity to. Negative numbers are basements.">Select Level <span class="help-icon">?</span></label>
                                 <select id="amenity-level" class="param-input">
                                 </select>
                             </div>
                             
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Assign Amenity Type</label>
-                                <select id="amenity-type" class="param-input">
+                                <label class="block text-sm font-medium text-gray-700 mb-1" data-tip="Changes how the selected floor is used and costed (e.g. carpark, gym).">Assign Amenity Type <span class="help-icon">?</span></label>
+                                <select id="amenity-type" data-tip="The use of the selected floor. Changes its layout and cost." class="param-input">
                                     <option value="">Default Office Floor</option>
                                     <option value="carpark">🚗 Car Park</option>
                                     <option value="retail">🛒 Retail / Mall</option>
@@ -154,10 +159,10 @@
                             </div>
                             
                             <div class="flex gap-2">
-                                <button id="applyAmenityBtn" class="flex-1 bg-orange-600 text-white py-2 rounded font-medium hover:bg-orange-700">
+                                <button id="applyAmenityBtn" data-tip="Apply the chosen use to the selected floor." class="flex-1 bg-orange-600 text-white py-2 rounded font-medium hover:bg-orange-700">
                                     ✅ Apply To Floor
                                 </button>
-                                <button id="resetAmenityBtn" class="flex-1 bg-gray-500 text-white py-2 rounded font-medium hover:bg-gray-600">
+                                <button id="resetAmenityBtn" data-tip="Return the selected floor to the default office use." class="flex-1 bg-gray-500 text-white py-2 rounded font-medium hover:bg-gray-600">
                                     🔄 Reset
                                 </button>
                             </div>
@@ -167,14 +172,14 @@
                                 <div class="text-gray-600">Use negative level numbers for underground basement parking levels.</div>
                             </div>
                         </div>
-                    </div>
+                    </details>
 
                     <!-- Building Presets -->
-                    <div>
-                        <h2 class="text-lg font-semibold mb-3 border-b pb-2">📚 Real Building Presets</h2>
+                    <details class="sec" data-sec="presets" open>
+                        <summary>📚 Real Building Presets</summary>
                         
                         <div class="space-y-2">
-                            <select id="building-preset" class="param-input">
+                            <select id="building-preset" data-tip="Pick a reference building to use as a starting point." class="param-input">
                                 <option value="">Select a reference building</option>
                                 <optgroup label="World Famous Skyscrapers">
                                     <option value="burj_khalifa">Burj Khalifa (Dubai)</option>
@@ -202,15 +207,15 @@
                                 💡 These are representative technical examples for demonstration purposes only.
                             </div>
                         </div>
-                    </div>
+                    </details>
 
                     <!-- Rendering Options -->
-                    <div>
-                        <h2 class="text-lg font-semibold mb-3 border-b pb-2">Rendering Options</h2>
+                    <details class="sec" data-sec="rendering" open>
+                        <summary>Rendering Options</summary>
                         
                         <div class="space-y-4">
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Render Quality</label>
+                                <label class="block text-sm font-medium text-gray-700 mb-1" data-tip="Quick is faster on slower computers; Full adds shadows and detail.">Render Quality <span class="help-icon">?</span></label>
                                 <select id="render-quality" class="param-input">
                                     <option value="quick">Quick Performance</option>
                                     <option value="full" selected>Full Quality</option>
@@ -218,43 +223,43 @@
                             </div>
                             
                             <div>
-                                <label class="flex items-center gap-2 text-sm">
+                                <label class="flex items-center gap-2 text-sm" data-tip="Adds soft shading in corners and recesses. Slightly slower.">
                                     <input type="checkbox" id="render-ao" checked>
                                     <span>Ambient Occlusion</span>
                                 </label>
                             </div>
                             
                             <div>
-                                <label class="flex items-center gap-2 text-sm">
+                                <label class="flex items-center gap-2 text-sm" data-tip="Smooths jagged edges on the 3D model.">
                                     <input type="checkbox" id="render-aa" checked>
                                     <span>Anti-Aliasing (SMAA)</span>
                                 </label>
                             </div>
                             
                             <div>
-                                <label class="flex items-center gap-2 text-sm">
+                                <label class="flex items-center gap-2 text-sm" data-tip="Lowers render quality while you orbit, then restores it.">
                                     <input type="checkbox" id="render-autoQuality" checked>
                                     <span>Auto Quality While Navigating</span>
                                 </label>
                             </div>
 
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Time of Day</label>
+                                <label class="block text-sm font-medium text-gray-700 mb-1" data-tip="Sun position for lighting and shadows in the 3D view.">Time of Day <span class="help-icon">?</span></label>
                                 <input type="range" id="render-timeOfDay" class="w-full" min="0" max="24" step="0.5" value="12">
                                 <span id="timeOfDayValue" class="text-sm text-gray-500">12:00</span>
                             </div>
                             
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Exposure</label>
+                                <label class="block text-sm font-medium text-gray-700 mb-1" data-tip="Overall brightness of the 3D view.">Exposure <span class="help-icon">?</span></label>
                                 <input type="range" id="render-exposure" class="w-full" min="0.5" max="2.0" step="0.1" value="1.0">
                                 <span id="exposureValue" class="text-sm text-gray-500">1.0x</span>
                             </div>
                         </div>
-                    </div>
+                    </details>
 
                     <!-- Live Statistics -->
-                    <div>
-                        <h3 class="font-semibold mb-3 border-b pb-2">Live Statistics</h3>
+                    <details class="sec" data-sec="stats" open>
+                        <summary>Live Statistics</summary>
                         <div class="space-y-2 text-sm">
                             <div class="flex justify-between">
                                 <span class="text-gray-600">Total Height:</span>
@@ -273,20 +278,20 @@
                                 <span id="stat-cost" class="font-medium">--</span>
                             </div>
                         </div>
-                    </div>
+                    </details>
 
                     <!-- Carbon Budget Monitor -->
-                    <div>
-                        <h3 class="font-semibold mb-3 border-b pb-2">Carbon Budget</h3>
+                    <details class="sec" data-sec="carbon" open>
+                        <summary>Carbon Budget</summary>
                         <div class="space-y-2">
                             <div class="flex gap-1 flex-wrap">
-                                <button class="carbon-preset-btn text-xs px-2 py-1 border rounded hover:bg-green-50" data-preset="NZ_PATHWAY">NZ 1.5°C</button>
-                                <button class="carbon-preset-btn text-xs px-2 py-1 border rounded hover:bg-green-50" data-preset="GREEN_STAR_6">Green Star 6★</button>
-                                <button class="carbon-preset-btn text-xs px-2 py-1 border rounded hover:bg-green-50" data-preset="LEED_PLATINUM">LEED Plat.</button>
-                                <button class="carbon-preset-btn text-xs px-2 py-1 border rounded hover:bg-green-50" data-preset="NET_ZERO">Net Zero</button>
+                                <button class="carbon-preset-btn text-xs px-2 py-1 border rounded hover:bg-green-50" data-preset="NZ_PATHWAY" data-tip="Target 600 kgCO₂e/m² (NZ 1.5°C pathway)">NZ 1.5°C</button>
+                                <button class="carbon-preset-btn text-xs px-2 py-1 border rounded hover:bg-green-50" data-preset="GREEN_STAR_6" data-tip="Target 500 kgCO₂e/m² (Green Star 6 star)">Green Star 6★</button>
+                                <button class="carbon-preset-btn text-xs px-2 py-1 border rounded hover:bg-green-50" data-preset="LEED_PLATINUM" data-tip="Target 450 kgCO₂e/m² (LEED Platinum)">LEED Plat.</button>
+                                <button class="carbon-preset-btn text-xs px-2 py-1 border rounded hover:bg-green-50" data-preset="NET_ZERO" data-tip="Target 0 kgCO₂e/m² (net zero embodied carbon)">Net Zero</button>
                             </div>
                             <div class="flex items-center gap-2">
-                                <input type="number" id="carbon-budget-input" class="param-input text-sm" placeholder="Budget (tCO₂e)" style="flex:1">
+                                <input type="number" id="carbon-budget-input" min="1" step="any" data-tip="Your own embodied carbon target, in tCO₂e for the whole building." class="param-input text-sm" placeholder="Budget (tCO₂e)" style="flex:1">
                                 <button id="carbon-budget-set" class="text-xs bg-green-600 text-white px-2 py-1.5 rounded">Set</button>
                             </div>
                             <div class="text-xs text-gray-500" id="carbon-budget-label">Preset: NZ Pathway</div>
@@ -296,18 +301,18 @@
                             <div class="text-xs" id="carbon-budget-status">--</div>
                             <div class="text-xs text-gray-500 italic" id="carbon-budget-tip"></div>
                         </div>
-                    </div>
+                    </details>
 
                     <!-- GIS Site Context -->
-                    <div>
-                        <h3 class="font-semibold mb-3 border-b pb-2">Site Context (GIS)</h3>
+                    <details class="sec" data-sec="gis" open>
+                        <summary>Site Context (GIS)</summary>
                         <div class="space-y-2">
-                            <input type="text" id="gis-address" class="param-input text-sm" placeholder="e.g. Sky Tower, Auckland">
-                            <button id="gis-load-btn" class="w-full bg-teal-600 text-white py-1.5 rounded text-sm hover:bg-teal-700">Load Site Context</button>
+                            <input type="text" id="gis-address" required maxlength="200" data-tip="Enter a street address or place name, for example Sky Tower, Auckland." class="param-input text-sm" placeholder="e.g. Sky Tower, Auckland">
+                            <button id="gis-load-btn" data-tip="Looks up the address on OpenStreetMap for nearby buildings, streets and amenities. No API key needed." class="w-full bg-teal-600 text-white py-1.5 rounded text-sm hover:bg-teal-700">Load Site Context</button>
                             <div id="gis-status" class="text-xs text-gray-500"></div>
                             <div id="gis-summary" class="text-xs bg-teal-50 border border-teal-200 rounded p-2 hidden"></div>
                         </div>
-                    </div>
+                    </details>
                 </div>
             </div>
 
@@ -364,22 +369,24 @@
                 <div id="tab-content" class="p-4">
                     <!-- Exports Tab -->
                     <div id="tab-exports" class="tab-panel">
-                        <h3 class="font-semibold mb-3">Trade Work Packs</h3>
+                        <details class="sec" data-sec="right-packs" open>
+                        <summary>Trade Work Packs</summary>
                         <div class="space-y-2">
-                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm" data-trade="GROUNDWORKS">⛏️ Foundations & Piling</button>
-                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm" data-trade="STRUCTURAL">🏗️ Structural Concrete</button>
-                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm" data-trade="STEEL">🔩 Structural Steel</button>
-                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm" data-trade="FACADE">🏢 Facade Systems</button>
-                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm" data-trade="ROOFING">🏠 Roofing & Waterproofing</button>
-                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm" data-trade="MECHANICAL">⚙️ MEP Services</button>
-                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm" data-trade="FIRE">🔥 Fire Protection</button>
-                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm" data-trade="LIFTS">🛗 Lift Systems</button>
-                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm" data-trade="FINISHES">🧱 Internal Fitout</button>
-                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm" data-trade="SITEWORKS">🌍 Site Works</button>
-                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm" data-trade="SITEESTABLISH">🚧 Site Establishment</button>
-                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm" data-trade="STRUCTURAL">✅ Commissioning</button>
-                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-gray-50 text-sm" data-trade="FACADE">📐 Professional Services</button>
+                            <button class="trade-btn" data-trade="GROUNDWORKS">⛏️ Foundations & Piling</button>
+                            <button class="trade-btn" data-trade="STRUCTURAL">🏗️ Structural Concrete</button>
+                            <button class="trade-btn" data-trade="STEEL">🔩 Structural Steel</button>
+                            <button class="trade-btn" data-trade="FACADE">🏢 Facade Systems</button>
+                            <button class="trade-btn" data-trade="ROOFING">🏠 Roofing & Waterproofing</button>
+                            <button class="trade-btn" data-trade="MECHANICAL">⚙️ MEP Services</button>
+                            <button class="trade-btn" data-trade="FIRE">🔥 Fire Protection</button>
+                            <button class="trade-btn" data-trade="LIFTS">🛗 Lift Systems</button>
+                            <button class="trade-btn" data-trade="FINISHES">🧱 Internal Fitout</button>
+                            <button class="trade-btn" data-trade="SITEWORKS">🌍 Site Works</button>
+                            <button class="trade-btn" data-trade="SITEESTABLISHMENT">🚧 Site Establishment</button>
+                            <button class="trade-btn" data-trade="COMMISSIONING">✅ Commissioning</button>
+                            <button class="trade-btn" data-trade="PROFESSIONALSERVICES">📐 Professional Services</button>
                         </div>
+                        </details>
                         <button id="exportAllBtn" class="w-full mt-4 bg-green-600 text-white py-2 rounded text-sm hover:bg-green-700">📦 Export All Packs</button>
                     </div>
 
@@ -387,16 +394,19 @@
                     <div id="tab-tender" class="tab-panel hidden">
                         <h3 class="font-semibold mb-3">Generate Tender Packs</h3>
                         <p class="text-xs text-gray-500 mb-3">Download a self-contained HTML tender file for each trade. Subcontractors open it, fill in their rates, and send back a .tenderreturn file.</p>
+                        <details class="sec" data-sec="right-tender" open>
+                        <summary>Generate Tender Packs</summary>
                         <div class="space-y-1">
-                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-amber-50 text-sm tender-gen-btn" data-trade="GROUNDWORKS">⛏️ Foundations & Piling</button>
-                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-amber-50 text-sm tender-gen-btn" data-trade="STRUCTURAL">🏗️ Structural Concrete</button>
-                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-amber-50 text-sm tender-gen-btn" data-trade="STEEL">🔩 Structural Steel</button>
-                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-amber-50 text-sm tender-gen-btn" data-trade="FACADE">🏢 Facade Systems</button>
-                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-amber-50 text-sm tender-gen-btn" data-trade="MECHANICAL">⚙️ Mechanical</button>
-                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-amber-50 text-sm tender-gen-btn" data-trade="ELECTRICAL">⚡ Electrical</button>
-                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-amber-50 text-sm tender-gen-btn" data-trade="PLUMBING">💧 Hydraulic</button>
-                            <button class="w-full text-left px-3 py-2 border rounded hover:bg-amber-50 text-sm tender-gen-btn" data-trade="FINISHES">🧱 Internal Fitout</button>
+                            <button class="trade-btn tender-gen-btn" data-trade="GROUNDWORKS">⛏️ Foundations & Piling</button>
+                            <button class="trade-btn tender-gen-btn" data-trade="STRUCTURAL">🏗️ Structural Concrete</button>
+                            <button class="trade-btn tender-gen-btn" data-trade="STEEL">🔩 Structural Steel</button>
+                            <button class="trade-btn tender-gen-btn" data-trade="FACADE">🏢 Facade Systems</button>
+                            <button class="trade-btn tender-gen-btn" data-trade="MECHANICAL">⚙️ Mechanical</button>
+                            <button class="trade-btn tender-gen-btn" data-trade="ELECTRICAL">⚡ Electrical</button>
+                            <button class="trade-btn tender-gen-btn" data-trade="PLUMBING">💧 Hydraulic</button>
+                            <button class="trade-btn tender-gen-btn" data-trade="FINISHES">🧱 Internal Fitout</button>
                         </div>
+                        </details>
                         <div class="mt-4 border-t pt-4">
                             <h4 class="font-semibold text-sm mb-2">Import Tender Returns</h4>
                             <p class="text-xs text-gray-500 mb-2">Import .tenderreturn files from subcontractors to compare pricing.</p>
@@ -411,16 +421,12 @@
 
                     <!-- Versions Tab -->
                     <div id="tab-versions" class="tab-panel hidden">
-                        <h3 class="font-semibold mb-3">Version History</h3>
-                        <div class="space-y-2 text-sm">
-                            <div class="border rounded p-2 bg-blue-50 border-blue-200">
-                                <div class="font-medium">Working Draft</div>
-                                <div class="text-gray-500 text-xs">Last updated: Just now</div>
-                            </div>
-                            <div class="border rounded p-2 hover:bg-gray-50">
-                                <div class="font-medium">v1.0 - Base Design</div>
-                                <div class="text-gray-500 text-xs">Created: 20/04/2026</div>
-                            </div>
+                        <h3 class="font-semibold mb-1">Version History</h3>
+                        <p class="text-xs text-gray-600 mb-3">Saved in this browser (localStorage). Use <strong>Download</strong> to keep a copy as a .json file.</p>
+                        <div id="versionList" class="space-y-2 text-sm"></div>
+                        <div class="mt-4 border-t pt-3">
+                            <button id="importVersionBtn" class="w-full bg-gray-200 py-1.5 rounded text-sm hover:bg-gray-300">📂 Import version (.json)</button>
+                            <input type="file" id="importVersionFile" accept=".json,application/json" class="hidden">
                         </div>
                     </div>
 
@@ -540,6 +546,67 @@
             if (params.region)            document.getElementById('param-region').value = params.region;
         }
 
+        // ── Versions tab: list, load, delete and download saved versions ──
+        function loadVersions() {
+            try { return JSON.parse(localStorage.getItem(VERSIONS_KEY) || '[]'); } catch { return []; }
+        }
+
+        function renderVersions() {
+            const list = document.getElementById('versionList');
+            const versions = loadVersions();
+            if (versions.length === 0) {
+                list.innerHTML = `<p class="text-gray-500 text-xs">No saved versions yet. Click <strong>Save Version</strong> in the header to save the current design.</p>`;
+                return;
+            }
+            list.innerHTML = versions.map((v, i) => `
+                <div class="card">
+                    <div class="font-medium">${escapeHtml(v.label)}</div>
+                    <div class="text-gray-500 text-xs mb-2">${new Date(v.savedAt).toLocaleString()} · ${v.params?.storeys ?? '?'} storeys</div>
+                    <div class="flex gap-2 text-xs">
+                        <button class="ver-load bg-blue-600 text-white px-2 py-1 rounded hover:bg-blue-700" data-i="${i}">Load</button>
+                        <button class="ver-download bg-gray-200 px-2 py-1 rounded hover:bg-gray-300" data-i="${i}">Download .json</button>
+                        <button class="ver-delete bg-red-100 text-red-700 px-2 py-1 rounded hover:bg-red-200" data-i="${i}">Delete</button>
+                    </div>
+                </div>`).join('');
+        }
+
+        function escapeHtml(s) {
+            return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        document.getElementById('versionList').addEventListener('click', (e) => {
+            const btn = e.target.closest('button');
+            if (!btn) return;
+            const versions = loadVersions();
+            const v = versions[Number(btn.dataset.i)];
+            if (!v) return;
+            const status = document.getElementById('statusText');
+
+            if (btn.classList.contains('ver-load')) {
+                skyscraper.updateParameters(v.params);
+                applyParamsToForm(v.params);
+                saveParamsToStorage(v.params);
+                viewer.update();
+                updateStatistics();
+                status.textContent = `✅ Loaded "${v.label}"`;
+            } else if (btn.classList.contains('ver-download')) {
+                const blob = new Blob([JSON.stringify(v, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${v.label.replace(/[^a-z0-9]+/gi, '_')}.tptversion.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                status.textContent = `✅ Downloaded "${v.label}" to your Downloads folder`;
+            } else if (btn.classList.contains('ver-delete')) {
+                if (!confirm(`Delete saved version "${v.label}"?`)) return;
+                versions.splice(Number(btn.dataset.i), 1);
+                localStorage.setItem(VERSIONS_KEY, JSON.stringify(versions));
+                renderVersions();
+                status.textContent = `🗑️ Deleted "${v.label}"`;
+            }
+        });
+
         // ── Initialize building model - Full system with ALL modules loaded ──
         window.skyscraper = skyscraper;
 
@@ -552,7 +619,7 @@
         }
         if (sharedParams) {
             saveParamsToStorage(sharedParams);
-            document.getElementById('statusText').textContent = '🔗 Loaded design from share link';
+            setStatus('🔗 Loaded design from share link');
         }
 
         // Copy a link that reproduces the current form settings
@@ -568,7 +635,7 @@
             const url = `${location.origin}${location.pathname}#${SHARE_FRAGMENT}${encodeShareParams(params)}`;
             try {
                 await navigator.clipboard.writeText(url);
-                document.getElementById('statusText').textContent = '✅ Share link copied to clipboard';
+                setStatus('✅ Share link copied to clipboard');
             } catch {
                 prompt('Copy this share link:', url);
             }
@@ -594,6 +661,9 @@
 
         // Update building when parameters change
         document.getElementById('updateBtn').addEventListener('click', () => {
+            const ranged = ['param-storeys', 'param-width', 'param-depth', 'param-floorHeight']
+                .map(id => document.getElementById(id));
+            if (!ranged.every(el => el.reportValidity())) return;
             const params = {
                 storeys: parseInt(document.getElementById('param-storeys').value),
                 buildingWidth: parseFloat(document.getElementById('param-width').value),
@@ -608,15 +678,35 @@
             // Refresh 3D view in-place (reuses scene/renderer/camera)
             viewer.update();
             updateStatistics();
-            document.getElementById('statusText').textContent = '✅ Model regenerated successfully';
+            setStatus('✅ Model regenerated successfully');
         });
 
         // Save named version to localStorage
         document.getElementById('saveBtn').addEventListener('click', () => {
-            const label = prompt('Version name (leave blank for auto-label):') ||
-                `Version ${new Date().toLocaleString()}`;
-            saveParamsToStorage(skyscraper.parameters, label);
-            document.getElementById('statusText').textContent = `✅ Saved: "${label}"`;
+            let input;
+            const save = (close) => {
+                const label = input.value.trim() || `Version ${new Date().toLocaleString()}`;
+                saveParamsToStorage(skyscraper.parameters, label);
+                renderVersions();
+                close();
+                setStatus(`✅ Saved "${label}" to this browser`);
+                toast(`Saved "${label}" to this browser — see the Versions tab`, 'success', 5000);
+            };
+            openModal({
+                title: '💾 Save Version',
+                body: `<label class="block text-sm font-medium text-gray-700 mb-1" for="saveVersionName">Version name</label>
+                       <input type="text" id="saveVersionName" class="param-input" placeholder="Leave blank for an automatic name">
+                       <p class="text-xs text-gray-600 mt-3">Versions are stored in <strong>this browser only</strong>. Use the <strong>Versions</strong> tab to load, delete, download or import them as .json files.</p>`,
+                actions: [
+                    { label: 'Cancel' },
+                    { label: 'Save', className: 'bg-blue-600 text-white px-4 py-1.5 rounded hover:bg-blue-700', onClick: save },
+                ],
+                onOpen: (bodyEl, close) => {
+                    input = bodyEl.querySelector('#saveVersionName');
+                    input.focus();
+                    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') save(close); });
+                },
+            });
         });
 
         // View controls
@@ -641,7 +731,7 @@
         // Rendering Options Controls
         document.getElementById('render-quality').addEventListener('change', (e) => {
             renderingEngine.setQualityLevel(e.target.value);
-            document.getElementById('statusText').textContent = `✅ Render quality set to ${e.target.value}`;
+            setStatus(`✅ Render quality set to ${e.target.value}`);
         });
 
         document.getElementById('render-ao').addEventListener('change', (e) => {
@@ -685,11 +775,13 @@
                 btn.classList.add('tab-active');
                 document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
                 document.getElementById(`tab-${btn.dataset.tab}`).classList.remove('hidden');
+                if (btn.dataset.tab === 'versions') renderVersions();
             });
         });
 
         // Initial statistics update
         updateStatistics();
+        renderVersions();
         
         // Trade pack button handlers
         document.querySelectorAll('#tab-exports button[data-trade]').forEach(btn => {
@@ -697,7 +789,9 @@
                     const button = e.currentTarget;
                     const tradeCode = button.dataset.trade;
                     const tradeName = button.textContent.trim();
-                    document.getElementById('statusText').textContent = `⏳ Loading ${tradeName}...`;
+                    button.disabled = true;
+                    button.classList.add('busy');
+                    setStatus(`⏳ Loading ${tradeName}...`);
                     
                     try {
                         // Call trade work pack generator API with full detailed BOQ
@@ -712,16 +806,16 @@
                         
                         const result = await response.json();
                         console.log('✅ Trade Pack Response:', result);
-                        document.getElementById('statusText').textContent = `✅ ${tradeName} report generated successfully`;
+                        if (!response.ok || !result.success) {
+                            throw new Error(result.error || `HTTP ${response.status}`);
+                        }
+                        setStatus(`✅ ${tradeName} report generated successfully`);
                         
                         // Open Trade Pack report modal
                         const existingModal = document.getElementById('tradePackModal');
                         if (existingModal) existingModal.remove();
 
-                        const modal = document.createElement('div');
-                        modal.id = 'tradePackModal';
-                        modal.className = 'fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center p-8';
-                        modal.innerHTML = `
+                        const modal = mountDialog('tradePackModal', 'fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center p-8', `
                             <div class="bg-white rounded-lg w-full max-w-4xl max-h-[90vh] flex flex-col">
                                 <div class="p-4 border-b flex justify-between items-center">
                                     <h2 class="text-xl font-bold">📦 ${tradeName}</h2>
@@ -729,8 +823,8 @@
                                 </div>
                                 <div class="p-4 overflow-y-auto flex-1">
                                     <div class="mb-4 pt-2">
-                                        <div class="text-xl font-semibold">Total: $${result.totalCost.toLocaleString()}</div>
-                                        <div class="text-gray-500">${result.items} line items</div>
+                                        <div class="text-xl font-semibold">Total: $${(result.totalCost ?? 0).toLocaleString()}</div>
+                                        <div class="text-gray-500">${result.items ?? 0} line items</div>
                                     </div>
                                     
                                     ${result.boq?.lineItems?.length > 0 ? `
@@ -766,8 +860,7 @@
                                     <button id="copyReportBtn" class="bg-blue-600 text-white px-4 py-1.5 rounded hover:bg-blue-700">📋 Copy Report</button>
                                 </div>
                             </div>
-                        `;
-                        document.body.appendChild(modal);
+                        `);
 
                         document.getElementById('closeTradeModal').addEventListener('click', () => modal.remove());
                         modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
@@ -785,13 +878,13 @@
                             });
                             
                             navigator.clipboard.writeText(reportText).then(() => {
-                                document.getElementById('statusText').textContent = `✅ Report copied to clipboard`;
+                                setStatus(`✅ Report copied to clipboard`);
                             });
                         });
 
                         // Export PDF button
                         document.getElementById('exportPdfBtn').addEventListener('click', async () => {
-                            document.getElementById('statusText').textContent = `⏳ Generating PDF...`;
+                            setStatus(`⏳ Generating PDF...`);
                             
                             try {
                                 const response = await fetch('/api/export-trade-pdf', {
@@ -812,19 +905,22 @@
                                      a.download = `${tradeName.replace(/[^a-z0-9]/gi, '_')}_Trade_Pack.pdf`;
                                     a.click();
                                     window.URL.revokeObjectURL(url);
-                                    document.getElementById('statusText').textContent = `✅ PDF exported successfully`;
+                                    setStatus(`✅ PDF exported successfully`);
                                 } else {
                                     throw new Error('Server returned error');
                                 }
                             } catch (error) {
-                                document.getElementById('statusText').textContent = `ℹ️ PDF export will be available in next update. Report copied to clipboard instead.`;
+                                setStatus(`ℹ️ PDF export will be available in next update. Report copied to clipboard instead.`);
                                 document.getElementById('copyReportBtn').click();
                             }
                         });
                         
                     } catch (error) {
                         console.error('❌ Trade Pack Error:', error);
-                        document.getElementById('statusText').textContent = `❌ Failed to load trade report: ${error.message}`;
+                        setStatus(`❌ Failed to load trade report: ${error.message}`);
+                    } finally {
+                        button.disabled = false;
+                        button.classList.remove('busy');
                     }
                 });
         });
@@ -836,10 +932,7 @@
             if (existing) existing.remove();
 
             // Create modal container
-            const modal = document.createElement('div');
-            modal.id = 'floorPlanModal';
-            modal.className = 'fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center p-8';
-            modal.innerHTML = `
+            const modal = mountDialog('floorPlanModal', 'fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center p-8', `
                 <div class="bg-white rounded-lg w-full h-full flex flex-col max-w-7xl">
                     <div class="p-4 border-b flex justify-between items-center">
                         <h2 class="text-xl font-bold">📐 Floor Layout Viewer</h2>
@@ -893,8 +986,7 @@
                         <div id="floorPlanCanvas" class="flex-1 bg-gray-50 m-4 border"></div>
                     </div>
                 </div>
-            `;
-            document.body.appendChild(modal);
+            `);
 
             let currentLevel = 20;
             let scale = 8;
@@ -1135,11 +1227,11 @@
             
             if (amenityType === '') {
                 skyscraper.clearFloorAmenity(level);
-                document.getElementById('statusText').textContent = `✅ Reset Level ${level} to default office floor`;
+                setStatus(`✅ Reset Level ${level} to default office floor`);
             } else {
                 skyscraper.setFloorAmenity(level, amenityType);
                 const amenityName = document.getElementById('amenity-type').selectedOptions[0].text;
-                document.getElementById('statusText').textContent = `✅ Assigned ${amenityName} to Level ${level}`;
+                setStatus(`✅ Assigned ${amenityName} to Level ${level}`);
             }
             
             // Refresh 3D view
@@ -1194,7 +1286,9 @@
         });
 
         document.getElementById('carbon-budget-set').addEventListener('click', () => {
-            const val = parseFloat(document.getElementById('carbon-budget-input').value);
+            const input = document.getElementById('carbon-budget-input');
+            if (!input.reportValidity()) return;
+            const val = parseFloat(input.value);
             if (!isNaN(val) && val > 0) {
                 carbonMonitor.setBudget(val);
                 document.getElementById('carbon-budget-label').textContent = `Custom: ${val.toLocaleString()} tCO₂e`;
@@ -1214,7 +1308,9 @@
         const gisLoader = skyscraper.gisContext;
 
         document.getElementById('gis-load-btn').addEventListener('click', async () => {
-            const address = document.getElementById('gis-address').value.trim();
+            const addressInput = document.getElementById('gis-address');
+            if (!addressInput.reportValidity()) return;
+            const address = addressInput.value.trim();
             if (!address) return;
             const statusEl = document.getElementById('gis-status');
             const summaryEl = document.getElementById('gis-summary');
@@ -1314,9 +1410,9 @@
                     a.download = `tender_${tradeCode}.html`;
                     a.click();
                     URL.revokeObjectURL(url);
-                    document.getElementById('statusText').textContent = `✅ Tender pack downloaded: ${tradeCode}`;
+                    setStatus(`✅ Tender pack downloaded: ${tradeCode}`);
                 } catch(e) {
-                    document.getElementById('statusText').textContent = `❌ Tender generation failed: ${e.message}`;
+                    setStatus(`❌ Tender generation failed: ${e.message}`);
                 }
                 btn.textContent = btn.textContent.replace('⏳ Generating...', btn.dataset.origText || btn.textContent);
             });
@@ -1352,9 +1448,9 @@
                     document.getElementById('tender-comparison-table').innerHTML =
                         `<table class="w-full"><thead><tr><th class="text-left">Sub</th><th class="text-right">Total</th><th class="text-right">Items</th></tr></thead><tbody>${tbody}</tbody></table>
                         ${comparison.lowestTender ? '<div class="mt-1 text-green-700 font-medium">Lowest: ' + comparison.lowestTender.company + ' ($' + comparison.lowestTender.totalPrice.toLocaleString() + ')</div>' : ''}`;
-                    document.getElementById('statusText').textContent = `✅ ${parsed.length} tender return(s) imported`;
+                    setStatus(`✅ ${parsed.length} tender return(s) imported`);
                 }).catch(err => {
-                    document.getElementById('statusText').textContent = `❌ Could not parse tender return: ${err.message}`;
+                    setStatus(`❌ Could not parse tender return: ${err.message}`);
                 });
                 e.target.value = '';
             });
@@ -1470,10 +1566,7 @@
             const existing = document.getElementById('briefModal');
             if (existing) { existing.remove(); return; }
 
-            const modal = document.createElement('div');
-            modal.id = 'briefModal';
-            modal.className = 'fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-8';
-            modal.innerHTML = `
+            const modal = mountDialog('briefModal', 'fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-8', `
                 <div class="bg-white rounded-xl w-full max-w-lg shadow-2xl">
                     <div class="bg-indigo-600 text-white px-6 py-4 rounded-t-xl flex justify-between">
                         <h2 class="font-bold text-lg">From a Development Brief</h2>
@@ -1489,8 +1582,7 @@
                             <button id="briefApply" class="hidden bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">Apply to design</button>
                         </div>
                     </div>
-                </div>`;
-            document.body.appendChild(modal);
+                </div>`);
 
             let suggested = null;
             const resultEl = document.getElementById('briefResult');
@@ -1553,10 +1645,7 @@
             const existing = document.getElementById('aiSettingsModal');
             if (existing) { existing.remove(); return; }
 
-            const modal = document.createElement('div');
-            modal.id = 'aiSettingsModal';
-            modal.className = 'fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-8';
-            modal.innerHTML = `
+            const modal = mountDialog('aiSettingsModal', 'fixed inset-0 bg-black bg-opacity-60 z-50 flex items-center justify-center p-8', `
                 <div class="bg-white rounded-xl w-full max-w-lg shadow-2xl">
                     <div class="bg-indigo-600 text-white px-6 py-4 rounded-t-xl flex justify-between">
                         <h2 class="font-bold text-lg">AI Settings</h2>
@@ -1583,8 +1672,7 @@
                         }).join('')}
                     </div>
                 </div>
-            `;
-            document.body.appendChild(modal);
+            `);
 
             document.getElementById('closeAiSettings').addEventListener('click', () => modal.remove());
             modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
@@ -1633,7 +1721,7 @@
             const presetId = document.getElementById('building-preset').value;
             
             if (!presetId || !buildingPresets[presetId]) {
-                document.getElementById('statusText').textContent = '⚠️ Please select a building preset first';
+                setStatus('⚠️ Please select a building preset first');
                 return;
             }
 
@@ -1658,9 +1746,226 @@
             updateStatistics();
             populateLevelSelector();
 
-            document.getElementById('statusText').textContent = `✅ Loaded preset: ${presetName}`;
+            setStatus(`✅ Loaded preset: ${presetName}`);
         });
 
+
+        // ── UI helpers: toasts, tooltips, shared modal, help and first-run tour ──
+        // Status bar message. Errors (❌ / ⚠️) are also shown as a toast so they can't be missed.
+        function setStatus(message) {
+            document.getElementById('statusText').textContent = message;
+            if (message.startsWith('❌') || message.startsWith('⚠️')) {
+                toast(message.replace(/^\S+\s*/, ''), 'error', 6000);
+            }
+        }
+
+        function toast(message, type = 'info', ms = 3500) {
+            let stack = document.getElementById('toastStack');
+            if (!stack) {
+                stack = document.createElement('div');
+                stack.id = 'toastStack';
+                document.body.appendChild(stack);
+            }
+            const el = document.createElement('div');
+            el.className = `toast ${type}`;
+            el.textContent = message;
+            stack.appendChild(el);
+            setTimeout(() => el.remove(), ms);
+        }
+
+        // Shared dialog behaviour for any backdrop element: Esc and backdrop click close it,
+        // Tab stays inside it, and the first field (or first button) gets focus when it opens.
+        function attachDialog(el, onClose) {
+            const close = () => {
+                document.removeEventListener('keydown', onKey);
+                el.remove();
+                if (onClose) onClose();
+            };
+            const onKey = (e) => {
+                if (!el.isConnected) { document.removeEventListener('keydown', onKey); return; }
+                if (e.key === 'Escape') { close(); return; }
+                if (e.key !== 'Tab') return;
+                const focusable = [...el.querySelectorAll('button, input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+                    .filter(f => !f.disabled && f.offsetParent !== null);
+                if (focusable.length === 0) return;
+                const first = focusable[0];
+                const last = focusable[focusable.length - 1];
+                if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+                else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+            };
+            document.addEventListener('keydown', onKey);
+            el.addEventListener('click', (e) => { if (e.target === el) close(); });
+            const target = el.querySelector('input, select, textarea') || el.querySelector('button');
+            if (target) target.focus();
+            return close;
+        }
+
+        // Mount a dialog whose full markup is supplied as HTML (Floor Layouts, Trade Pack, Brief, AI Settings).
+        function mountDialog(id, className, html) {
+            const el = document.createElement('div');
+            el.id = id;
+            el.className = className;
+            el.innerHTML = html;
+            document.body.appendChild(el);
+            attachDialog(el);
+            return el;
+        }
+
+        // Shared modal with a title bar: title, body (HTML string or element), footer actions.
+        function openModal({ title, body = '', actions = [], onOpen } = {}) {
+            const backdrop = document.createElement('div');
+            backdrop.className = 'modal-backdrop';
+            backdrop.innerHTML = `
+                <div class="modal-card" role="dialog" aria-modal="true">
+                    <div class="modal-head">
+                        <h2 class="text-lg font-bold">${escapeHtml(title)}</h2>
+                        <button class="modal-x text-gray-400 hover:text-gray-700 text-lg leading-none" aria-label="Close">✕</button>
+                    </div>
+                    <div class="modal-body"></div>
+                    <div class="modal-foot"></div>
+                </div>`;
+            const bodyEl = backdrop.querySelector('.modal-body');
+            const footEl = backdrop.querySelector('.modal-foot');
+            if (typeof body === 'string') bodyEl.innerHTML = body; else bodyEl.appendChild(body);
+            document.body.appendChild(backdrop);
+
+            const close = attachDialog(backdrop);
+            backdrop.querySelector('.modal-x').addEventListener('click', close);
+            actions.forEach(a => {
+                const b = document.createElement('button');
+                b.textContent = a.label;
+                b.className = a.className || 'bg-gray-200 px-4 py-1.5 rounded hover:bg-gray-300';
+                b.addEventListener('click', () => (a.onClick ? a.onClick(close) : close()));
+                footEl.appendChild(b);
+            });
+            if (actions.length === 0) footEl.remove();
+            if (onOpen) onOpen(bodyEl, close);
+            return { close, el: backdrop };
+        }
+
+        // Tooltips for any element with data-tip (fixed-position so sidebars don't clip them)
+        const tipEl = document.createElement('div');
+        tipEl.id = 'tooltip';
+        tipEl.hidden = true;
+        document.body.appendChild(tipEl);
+        document.addEventListener('mouseover', (e) => {
+            const t = e.target.closest ? e.target.closest('[data-tip]') : null;
+            if (!t) { tipEl.hidden = true; return; }
+            tipEl.textContent = t.dataset.tip;
+            tipEl.hidden = false;
+            const r = t.getBoundingClientRect();
+            let top = r.top - tipEl.offsetHeight - 8;
+            if (top < 8) top = r.bottom + 8;
+            const left = Math.min(Math.max(8, r.left), window.innerWidth - tipEl.offsetWidth - 8);
+            tipEl.style.left = left + 'px';
+            tipEl.style.top = top + 'px';
+        });
+
+        // Remember which collapsible sections are open
+        const SEC_KEY = 'tpt_sidebar_sections';
+        const secState = JSON.parse(localStorage.getItem(SEC_KEY) || '{}');
+        document.querySelectorAll('details.sec[data-sec]').forEach(d => {
+            if (d.dataset.sec in secState) d.open = secState[d.dataset.sec];
+        });
+        document.addEventListener('toggle', (e) => {
+            const d = e.target;
+            if (d.matches && d.matches('details.sec[data-sec]')) {
+                secState[d.dataset.sec] = d.open;
+                localStorage.setItem(SEC_KEY, JSON.stringify(secState));
+            }
+        }, true);
+
+        // Header "More" menu: close after choosing an item or clicking elsewhere
+        document.querySelectorAll('#moreMenu .menu-item').forEach(b =>
+            b.addEventListener('click', () => { document.getElementById('moreMenu').open = false; }));
+        document.addEventListener('click', (e) => {
+            const m = document.getElementById('moreMenu');
+            if (m.open && !m.contains(e.target)) m.open = false;
+        });
+
+        // Ctrl+S / Cmd+S saves a version
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+                e.preventDefault();
+                document.getElementById('saveBtn').click();
+            }
+        });
+
+        // Import a .tptversion.json file into the Versions list
+        document.getElementById('importVersionBtn').addEventListener('click', () =>
+            document.getElementById('importVersionFile').click());
+        document.getElementById('importVersionFile').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            e.target.value = '';
+            if (!file) return;
+            try {
+                const data = JSON.parse(await file.text());
+                if (!data || typeof data.label !== 'string' || !data.params || typeof data.params !== 'object') {
+                    throw new Error('this is not a TPT version file');
+                }
+                const versions = loadVersions();
+                versions.unshift({ label: data.label, params: data.params, savedAt: data.savedAt || new Date().toISOString() });
+                if (versions.length > 20) versions.length = 20;
+                localStorage.setItem(VERSIONS_KEY, JSON.stringify(versions));
+                renderVersions();
+                toast(`Imported "${data.label}"`, 'success');
+            } catch (err) {
+                toast(`Import failed: ${err.message}`, 'error', 6000);
+            }
+        });
+
+        // Help modal and first-run tour
+        const TOUR_KEY = 'tpt_tour_done';
+        const TOUR = [
+            { title: 'Set the building', text: 'Use Building Parameters on the left: storeys, plan size, floor height and region. Click Update Building Model to apply.' },
+            { title: 'Look at the model', text: 'Drag to orbit and scroll to zoom. Use Isometric, Front, Side or Top above the 3D view. Hover over any control for a short explanation.' },
+            { title: 'Save and compare', text: 'Save Version stores the design in this browser (Ctrl+S). The Versions tab lets you load, delete, download or import versions.' },
+            { title: 'Get reports', text: 'Export Trade Packs gives cost and quantity reports for each trade, and Tender Packs create files for subcontractors to price.' },
+        ];
+
+        function startTour(step = 0) {
+            if (step === 0) localStorage.setItem(TOUR_KEY, '1');
+            const s = TOUR[step];
+            const last = step === TOUR.length - 1;
+            openModal({
+                title: `Quick tour · ${step + 1} of ${TOUR.length}`,
+                body: `<h3 class="font-semibold mb-2">${s.title}</h3><p>${s.text}</p>`,
+                actions: [
+                    { label: step === 0 ? 'Skip' : 'Back', onClick: (close) => { close(); if (step > 0) startTour(step - 1); } },
+                    { label: last ? 'Finish' : 'Next', className: 'bg-blue-600 text-white px-4 py-1.5 rounded hover:bg-blue-700',
+                      onClick: (close) => { close(); if (!last) startTour(step + 1); } },
+                ],
+            });
+        }
+
+        function showHelp() {
+            openModal({
+                title: '❓ Help',
+                body: `
+                    <h3 class="font-semibold mb-1">Quick start</h3>
+                    <ol class="list-decimal ml-5 mb-4 space-y-1 text-sm">
+                        <li>Change the parameters on the left and click <strong>Update Building Model</strong>.</li>
+                        <li>Orbit the 3D view by dragging; scroll to zoom.</li>
+                        <li>Save designs with <strong>Save Version</strong>, then use the <strong>Exports</strong> and <strong>Tender</strong> tabs for reports.</li>
+                    </ol>
+                    <h3 class="font-semibold mb-1">Glossary</h3>
+                    <dl class="text-sm space-y-2 mb-4">
+                        <div><dt class="font-medium inline">Core ratio:</dt> <dd class="inline">share of each floor used by lifts, stairs and services.</dd></div>
+                        <div><dt class="font-medium inline">Trade pack:</dt> <dd class="inline">bill of quantities and cost for one trade.</dd></div>
+                        <div><dt class="font-medium inline">Tender return:</dt> <dd class="inline">a subcontractor's priced file, imported on the Tender tab.</dd></div>
+                        <div><dt class="font-medium inline">Carbon budget:</dt> <dd class="inline">embodied carbon target in kg CO₂e per m².</dd></div>
+                    </dl>
+                    <h3 class="font-semibold mb-1">Keyboard shortcuts</h3>
+                    <table class="text-sm mb-2"><tr><td class="pr-4"><kbd>Ctrl</kbd> + <kbd>S</kbd></td><td>Save version</td></tr>
+                    <tr><td class="pr-4"><kbd>Esc</kbd></td><td>Close a dialog</td></tr></table>`,
+                actions: [
+                    { label: 'Restart tour', onClick: (close) => { close(); startTour(0); } },
+                    { label: 'Close' },
+                ],
+            });
+        }
+        document.getElementById('helpBtn').addEventListener('click', showHelp);
+        if (!localStorage.getItem(TOUR_KEY)) startTour(0);
     </script>
 </body>
 </html>

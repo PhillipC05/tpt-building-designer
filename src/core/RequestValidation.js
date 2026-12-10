@@ -16,7 +16,7 @@ export const REGION_CODES = Object.keys(standardsRegistry.standards);
 // Trade codes accepted by /generate-trade-report (MaterialsRegistry.generateTradeSpecificBOQ)
 export const BOQ_TRADE_CODES = [
   'STRUCTURAL', 'STEEL', 'FACADE', 'MECHANICAL', 'ELECTRICAL', 'PLUMBING', 'FIRE',
-  'LIFTS', 'FINISHES', 'GROUNDWORKS', 'ROOFING', 'SITEESTABLISHMENT', 'COMMISSIONING',
+  'LIFTS', 'FINISHES', 'GROUNDWORKS', 'ROOFING', 'SITEESTABLISHMENT', 'SITEWORKS', 'COMMISSIONING',
   'PROFESSIONALSERVICES',
 ];
 

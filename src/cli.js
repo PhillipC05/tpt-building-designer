@@ -9,7 +9,8 @@
  * discipline report to the console and exports the document set.
  */
 
-import { readFileSync, readdirSync, existsSync, writeFileSync, mkdirSync } from 'fs';
+import { readFileSync, readdirSync, existsSync, writeFileSync, mkdirSync, watch } from 'fs';
+import { spawn } from 'node:child_process';
 import { join } from 'path';
 import { parseArgs } from 'node:util';
 import { resolve as resolveRegion, list as listRegions } from './regions/index.js';
@@ -36,6 +37,7 @@ Options:
   --init <name>     write a typology template (see --list-examples) to <name>.json in the current folder
   --format json     print a machine-readable summary to stdout instead of the report (no document export)
   --batch <dir>     summarise every parameter file in <dir> to JSON in --out (default ./output), with a manifest.json
+  --watch           with --params: run again each time the parameter file is saved (Ctrl+C to stop)
   --out <dir>       folder for exported documents (default ./output)
   --formats <list>  documents to write, comma separated: pdf, xlsx, ifc, dxf (default all)
   --no-reports      print the report only; skip document export
@@ -68,6 +70,7 @@ try {
       format: { type: 'string' },
       batch: { type: 'string' },
       formats: { type: 'string' },
+      watch: { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
     },
     strict: true,
@@ -80,6 +83,37 @@ try {
 if (args.help) {
   console.log(HELP);
   process.exit(0);
+}
+
+// --watch: run this same command in a child process now, and again after each save of --params.
+// The child is restarted rather than reused, so no state carries over between runs.
+if (args.watch) {
+  if (!args.params) {
+    console.error('--watch needs --params <file> to watch');
+    process.exit(1);
+  }
+  const childArgs = process.argv.slice(1).filter(a => a !== '--watch');
+  const start = () => {
+    console.log(`\n[watch] ${new Date().toLocaleTimeString()} running ${args.params}`);
+    return spawn(process.execPath, childArgs, { stdio: 'inherit' });
+  };
+  let child = start();
+  let timer = null;
+  const watcher = watch(args.params, () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (child.exitCode === null && child.signalCode === null) child.kill();
+      child = start();
+    }, 300); // editors often write a file in two steps
+  });
+  watcher.on('error', err => console.error(`[watch] ${err.message}`));
+  process.on('SIGINT', () => {
+    watcher.close();
+    if (child.exitCode === null && child.signalCode === null) child.kill();
+    process.exit(0);
+  });
+  // Keep the process alive while the watcher and child run
+  await new Promise(() => {});
 }
 
 if (args['list-regions']) {

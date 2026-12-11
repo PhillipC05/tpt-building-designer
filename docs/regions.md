@@ -29,6 +29,11 @@ A resolved group also has `origin`: the layer that set it (`generic`, `family`, 
 4. Add the file to `countries/index.js`.
 5. Run `npm test`. `tests/Regions.test.js` checks structure, statuses and URLs.
 
+## Decisions
+
+- **NZ seismic default is 0.4.** It is the Wellington Z-value, the higher of the two MBIE values checked (Auckland is 0.13). It stays as the fallback because it is the conservative choice when no city is given. City presets (Auckland 0.13, Wellington 0.40) sit next to it in the region panel. Changing the fallback would change NZ structural results, so do that only with a new decision here.
+- **Pricing factors are indicative for every region.** None is cited to a cost index. The panel labels them "indicative", and the cost results should be read as order-of-magnitude until a cost index is cited for a region.
+
 ## Known gaps
 
 - Loads and hazard values are generic for every country except NZ and the 12 regions seeded earlier.

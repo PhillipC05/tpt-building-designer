@@ -101,8 +101,9 @@ export class FloorPlanGenerator {
             });
         }
 
-        // Apply floor type specific layout
-        switch(floor.type) {
+        // Apply floor type specific layout. Amenity floors have type 'AMENITY' and keep
+        // the actual kind in amenityType, so switch on that (null/custom falls back to office).
+        switch(floor.amenityType || 'office') {
             case 'retail':
                 AmenityFloorPresets.generateRetailLayout(plan, p, floor);
                 break;

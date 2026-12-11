@@ -64,7 +64,7 @@
                             </div>
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 mb-1" data-tip="Share of the floor plate given to the lift/stair core. Typical range 15–35%.">Core Ratio <span class="help-icon">?</span></label>
-                                <input type="range" id="param-coreRatio" class="w-full" value="0.22" min="0.15" max="0.35" step="0.01">
+                                <input type="range" id="param-coreRatio" class="w-full" value="0.22" min="0.10" max="0.50" step="0.01">
                                 <span id="coreRatioValue" class="text-sm text-gray-500">22%</span>
                             </div>
             <div>
@@ -140,6 +140,31 @@
                                 <input type="file" id="rg-import-file" accept=".json,application/json" class="hidden">
                             </div>
                             <p class="text-gray-500">Edits are saved in this browser. Press Update Building Model to apply them to the structural results.</p>
+                        </div>
+                    </details>
+
+                    <!-- Item rates: reference unit rates for each priced item, overridable per item -->
+                    <details class="sec" data-sec="item-rates">
+                        <summary>Item rates</summary>
+                        <div class="space-y-2 text-xs">
+                            <p class="text-gray-500">Reference unit rates for every priced item. Type a rate to replace the reference for that item. Clear the box, or enter the reference rate, to go back to it. The region cost factor still applies on top.</p>
+                            <input type="search" id="rate-search" placeholder="Filter items" class="param-input" aria-label="Filter items">
+                            <div class="max-h-96 overflow-auto border rounded">
+                                <table class="w-full text-xs">
+                                    <thead class="sticky top-0 bg-white text-left text-gray-600">
+                                        <tr><th class="p-1">Item</th><th class="p-1">Unit</th><th class="p-1 text-right">Reference</th><th class="p-1">Your rate</th></tr>
+                                    </thead>
+                                    <tbody id="rate-rows"></tbody>
+                                </table>
+                            </div>
+                            <div id="rate-summary" class="text-gray-500"></div>
+                            <div class="flex flex-wrap gap-2">
+                                <button id="rate-reset" type="button" class="px-2 py-1 border rounded bg-white hover:bg-gray-50" data-tip="Remove every rate you have changed and go back to the reference rates.">Reset all rates</button>
+                                <button id="rate-export" type="button" class="px-2 py-1 border rounded bg-white hover:bg-gray-50" data-tip="Save your changed rates to a file you can share or load later.">Export rates</button>
+                                <button id="rate-import" type="button" class="px-2 py-1 border rounded bg-white hover:bg-gray-50" data-tip="Load a rates file saved with Export rates.">Import rates</button>
+                                <input type="file" id="rate-import-file" accept=".json,application/json" class="hidden">
+                            </div>
+                            <p class="text-gray-500">Rates are saved in this browser. They apply to the BOQ, trade reports and tenders from the next time you generate them.</p>
                         </div>
                     </details>
 
@@ -379,7 +404,7 @@
                 </div>
 
                 <!-- 3D Canvas Container -->
-                <div id="viewer-container" class="flex-1"></div>
+                <div id="viewer-container" class="flex-1" role="region" aria-label="3D view of the building. The height, floor area and cost figures are listed in the statistics panel."></div>
 
                 <!-- Animation Controls (hidden by default) -->
                 <div id="anim-controls" class="bg-amber-50 border-t border-amber-200 px-4 py-2 hidden">
@@ -496,23 +521,22 @@
     <script type="importmap">
     {
         "imports": {
-            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-            "three/examples/jsm/controls/OrbitControls.js": "https://unpkg.com/three@0.160.0/examples/jsm/controls/OrbitControls.js",
-            "three/examples/jsm/postprocessing/EffectComposer.js": "https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/EffectComposer.js",
-            "three/examples/jsm/postprocessing/RenderPass.js": "https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/RenderPass.js",
-            "three/examples/jsm/postprocessing/SAOPass.js": "https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/SAOPass.js",
-            "three/examples/jsm/postprocessing/UnrealBloomPass.js": "https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js",
-            "three/examples/jsm/postprocessing/SMAAPass.js": "https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/SMAAPass.js",
-            "three/examples/jsm/postprocessing/OutputPass.js": "https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/OutputPass.js",
-            "three/examples/jsm/postprocessing/ShaderPass.js": "https://unpkg.com/three@0.160.0/examples/jsm/postprocessing/ShaderPass.js",
-            "three/examples/jsm/shaders/GammaCorrectionShader.js": "https://unpkg.com/three@0.160.0/examples/jsm/shaders/GammaCorrectionShader.js",
-            "three/examples/jsm/shaders/CopyShader.js": "https://unpkg.com/three@0.160.0/examples/jsm/shaders/CopyShader.js",
-            "three/examples/jsm/shaders/SAOShader.js": "https://unpkg.com/three@0.160.0/examples/jsm/shaders/SAOShader.js",
-            "three/examples/jsm/shaders/SMAAShader.js": "https://unpkg.com/three@0.160.0/examples/jsm/shaders/SMAAShader.js",
-            "three/examples/jsm/shaders/LuminosityShader.js": "https://unpkg.com/three@0.160.0/examples/jsm/shaders/LuminosityShader.js",
-            "three/examples/jsm/shaders/ToneMapShader.js": "https://unpkg.com/three@0.160.0/examples/jsm/shaders/ToneMapShader.js",
-            "uuid": "https://esm.sh/uuid@9.0.1",
-            "pdf-lib": "https://esm.sh/pdf-lib@1.17.1",
+            "three": "/vendor/three/build/three.module.js",
+            "three/examples/jsm/controls/OrbitControls.js": "/vendor/three/examples/jsm/controls/OrbitControls.js",
+            "three/examples/jsm/postprocessing/EffectComposer.js": "/vendor/three/examples/jsm/postprocessing/EffectComposer.js",
+            "three/examples/jsm/postprocessing/RenderPass.js": "/vendor/three/examples/jsm/postprocessing/RenderPass.js",
+            "three/examples/jsm/postprocessing/SAOPass.js": "/vendor/three/examples/jsm/postprocessing/SAOPass.js",
+            "three/examples/jsm/postprocessing/UnrealBloomPass.js": "/vendor/three/examples/jsm/postprocessing/UnrealBloomPass.js",
+            "three/examples/jsm/postprocessing/SMAAPass.js": "/vendor/three/examples/jsm/postprocessing/SMAAPass.js",
+            "three/examples/jsm/postprocessing/OutputPass.js": "/vendor/three/examples/jsm/postprocessing/OutputPass.js",
+            "three/examples/jsm/postprocessing/ShaderPass.js": "/vendor/three/examples/jsm/postprocessing/ShaderPass.js",
+            "three/examples/jsm/shaders/GammaCorrectionShader.js": "/vendor/three/examples/jsm/shaders/GammaCorrectionShader.js",
+            "three/examples/jsm/shaders/CopyShader.js": "/vendor/three/examples/jsm/shaders/CopyShader.js",
+            "three/examples/jsm/shaders/SAOShader.js": "/vendor/three/examples/jsm/shaders/SAOShader.js",
+            "three/examples/jsm/shaders/SMAAShader.js": "/vendor/three/examples/jsm/shaders/SMAAShader.js",
+            "three/examples/jsm/shaders/LuminosityShader.js": "/vendor/three/examples/jsm/shaders/LuminosityShader.js",
+            "uuid": "/vendor/uuid/index.js",
+            "pdf-lib": "/vendor/pdf-lib/pdf-lib.esm.js",
             "exceljs": "https://esm.sh/exceljs@4.4.0"
         }
     }
@@ -530,6 +554,7 @@
         import { exportProfile as exportRegionProfile, parseProfile as parseRegionProfile } from '../src/regions/userProfile.js';
         import standardsRegistry from '../src/core/StandardsRegistry.js';
         import materialsRegistry from '../src/core/MaterialsRegistry.js';
+        import { FloorLayoutViewer } from '../src/modules/FloorLayoutViewer.js';
 
         // Region dropdown: built from the region catalogue, grouped by continent
         (function buildRegionSelect() {
@@ -582,24 +607,29 @@
         // Parameters travel in the URL fragment (#design=...). Browsers do not send
         // the fragment to the server, so a share link never leaves the client.
         const SHARE_PARAM_KEYS = ['storeys', 'buildingWidth', 'buildingDepth', 'typicalFloorHeight', 'coreRatio', 'region'];
+        // Optional extras: this region's edits (as a region profile), item rates and the carbon target
+        const SHARE_EXTRA_KEYS = ['regionProfile', 'rateOverrides', 'carbonBudget'];
         const SHARE_FRAGMENT = 'design=';
+        const SHARE_MAX_LINK = 6000;   // longer links may be cut off by chat apps and older browsers
+        const SHARE_MAX_INPUT = 20000; // refuse to decode anything longer than this
 
         function encodeShareParams(params) {
             const subset = {};
-            for (const key of SHARE_PARAM_KEYS) if (params[key] !== undefined) subset[key] = params[key];
+            for (const key of [...SHARE_PARAM_KEYS, ...SHARE_EXTRA_KEYS]) if (params[key] !== undefined) subset[key] = params[key];
             const bytes = new TextEncoder().encode(JSON.stringify(subset));
             const base64 = btoa(String.fromCharCode(...bytes));
             return base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
         }
 
         function decodeShareParams(encoded) {
+            if (encoded.length > SHARE_MAX_INPUT) return null;
             try {
                 const base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
                 const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
                 const parsed = JSON.parse(new TextDecoder().decode(bytes));
                 if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
                 const subset = {};
-                for (const key of SHARE_PARAM_KEYS) if (parsed[key] !== undefined) subset[key] = parsed[key];
+                for (const key of [...SHARE_PARAM_KEYS, ...SHARE_EXTRA_KEYS]) if (parsed[key] !== undefined) subset[key] = parsed[key];
                 return Object.keys(subset).length ? subset : null;
             } catch { return null; }
         }
@@ -698,7 +728,9 @@
             applyParamsToForm(savedParams);
         }
         if (sharedParams) {
-            saveParamsToStorage(sharedParams);
+            // Extras are applied at the end of the script; only the building fields are saved here
+            const { regionProfile, rateOverrides, carbonBudget, ...designParams } = sharedParams;
+            saveParamsToStorage(designParams);
             setStatus('🔗 Loaded design from share link');
         }
 
@@ -712,7 +744,17 @@
                 coreRatio: parseFloat(document.getElementById('param-coreRatio').value),
                 region: document.getElementById('param-region').value
             };
+            // Extras: only what the user has changed. Region edits go as a region profile file body.
+            const edits = regionOverrides[params.region];
+            if (edits && Object.keys(edits).length) params.regionProfile = exportRegionProfile(params.region, edits);
+            if (countRateOverrides()) params.rateOverrides = itemRates;
+            if (typeof carbonMonitor.budgetTCO2e === 'number') params.carbonBudget = Math.round(carbonMonitor.budgetTCO2e * 1000) / 1000;
+
             const url = `${location.origin}${location.pathname}#${SHARE_FRAGMENT}${encodeShareParams(params)}`;
+            if (url.length > SHARE_MAX_LINK) {
+                toast(`This design is too large for a share link (${url.length} characters). Export the region profile and item rates as files instead.`, 'error', 8000);
+                return;
+            }
             try {
                 await navigator.clipboard.writeText(url);
                 setStatus('✅ Share link copied to clipboard');
@@ -1006,275 +1048,30 @@
                 });
         });
 
-        // Full 2D Floor Plan Viewer Modal
+        // Floor Layout Viewer: 2D plan and 3D model of one level, with trade layers
+        let floorViewer = null;
         document.getElementById('floorPlanBtn').addEventListener('click', () => {
-            // Remove existing modal if present
-            const existing = document.getElementById('floorPlanModal');
-            if (existing) existing.remove();
-
-            // Create modal container
+            floorViewer?.dispose();
             const modal = mountDialog('floorPlanModal', 'fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center p-8', `
-                <div class="bg-white rounded-lg w-full h-full flex flex-col max-w-7xl">
-                    <div class="p-4 border-b flex justify-between items-center">
-                        <h2 class="text-xl font-bold">📐 Floor Layout Viewer</h2>
-                        <div class="flex gap-3 items-center">
-                            <label class="text-sm">Level:</label>
-                            <select id="floorLevelSelector" class="border rounded px-2 py-1">
-                                ${Array.from({length: skyscraper.parameters.storeys}, (_, i) => `<option value="${i}" ${i === 20 ? 'selected' : ''}>Level ${i}</option>`).join('')}
-                            </select>
-                            <button id="closeFloorModal" class="bg-gray-200 px-3 py-1 rounded hover:bg-gray-300">✕ Close</button>
-                        </div>
-                    </div>
-                    
-                    <div class="flex-1 flex">
-                        <div class="w-56 border-r p-4 space-y-4">
-                            <div class="font-semibold border-b pb-2">Layers</div>
-                            <div>
-                                <label class="flex items-center gap-2 text-sm">
-                                    <input type="checkbox" id="layerStructure" checked onchange="renderFloorPlan()">
-                                    <span>Structure / Columns</span>
-                                </label>
-                                <label class="flex items-center gap-2 text-sm">
-                                    <input type="checkbox" id="layerGrid" checked onchange="renderFloorPlan()">
-                                    <span>Grid Lines</span>
-                                </label>
-                                <label class="flex items-center gap-2 text-sm">
-                                    <input type="checkbox" id="layerElectrical" onchange="renderFloorPlan()">
-                                    <span>⚡ Electrical</span>
-                                </label>
-                                <label class="flex items-center gap-2 text-sm">
-                                    <input type="checkbox" id="layerPlumbing" onchange="renderFloorPlan()">
-                                    <span>💧 Plumbing</span>
-                                </label>
-                                <label class="flex items-center gap-2 text-sm">
-                                    <input type="checkbox" id="layerMechanical" onchange="renderFloorPlan()">
-                                    <span>❄️ Mechanical</span>
-                                </label>
-                                <label class="flex items-center gap-2 text-sm">
-                                    <input type="checkbox" id="layerFire" onchange="renderFloorPlan()">
-                                    <span>🔥 Fire Services</span>
-                                </label>
-                            </div>
-
-                            <div class="font-semibold border-b pb-2 mt-4">Controls</div>
-                            <div class="flex gap-2">
-                                <button id="zoomIn" class="flex-1 bg-blue-600 text-white py-1 rounded">+ Zoom In</button>
-                                <button id="zoomOut" class="flex-1 bg-blue-600 text-white py-1 rounded">− Zoom Out</button>
-                            </div>
-                            <button id="exportDxfBtn" class="w-full bg-yellow-600 text-white py-1 rounded hover:bg-yellow-700 mt-2">⬇ Export DXF</button>
-                        </div>
-
-                        <div id="floorPlanCanvas" class="flex-1 bg-gray-50 m-4 border"></div>
-                    </div>
-                </div>
-            `);
-
-            let currentLevel = 20;
-            let scale = 8;
-
-            window.renderFloorPlan = function renderFloorPlan() {
-                import('../src/modules/FloorPlanGenerator.js').then(({ FloorPlanGenerator }) => {
-                    const generator = new FloorPlanGenerator(skyscraper);
-                    
-                    const activeLayers = [];
-                    if (document.getElementById('layerStructure').checked) activeLayers.push('structural');
-                    if (document.getElementById('layerElectrical').checked) activeLayers.push('electrical');
-                    if (document.getElementById('layerPlumbing').checked) activeLayers.push('plumbing');
-                    if (document.getElementById('layerMechanical').checked) activeLayers.push('mechanical');
-                    if (document.getElementById('layerFire').checked) activeLayers.push('fire');
-                    
-                    const plan = generator.generateFloorPlan(currentLevel, { includeLayers: activeLayers });
-                    const canvas = document.getElementById('floorPlanCanvas');
-                    canvas.innerHTML = '';
-
-                    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-                    const canvasWidth = canvas.clientWidth;
-                    const canvasHeight = canvas.clientHeight;
-                    const offsetX = canvasWidth / 2;
-                    const offsetY = canvasHeight / 2;
-                    
-                    svg.setAttribute('width', canvasWidth);
-                    svg.setAttribute('height', canvasHeight);
-                    svg.setAttribute('viewBox', `-${plan.dimensions.width/2*scale} -${plan.dimensions.depth/2*scale} ${plan.dimensions.width*scale} ${plan.dimensions.depth*scale}`);
-                    svg.style.marginLeft = `${-canvasWidth/2}px`;
-                    svg.style.marginTop = `${-canvasHeight/2}px`;
-                    svg.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(0.85)`;
-                    svg.style.imageRendering = 'crisp-edges';
-
-                    // Grid lines
-                    if (document.getElementById('layerGrid').checked) {
-                        plan.grid.xLines.forEach(x => {
-                            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-                            line.setAttribute('x1', x * scale);
-                            line.setAttribute('y1', -plan.dimensions.depth/2 * scale);
-                            line.setAttribute('x2', x * scale);
-                            line.setAttribute('y2', plan.dimensions.depth/2 * scale);
-                            line.setAttribute('stroke', '#eee');
-                            line.setAttribute('stroke-width', '0.5');
-                            svg.appendChild(line);
-                        });
-                        plan.grid.yLines.forEach(y => {
-                            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-                            line.setAttribute('x1', -plan.dimensions.width/2 * scale);
-                            line.setAttribute('y1', y * scale);
-                            line.setAttribute('x2', plan.dimensions.width/2 * scale);
-                            line.setAttribute('y2', y * scale);
-                            line.setAttribute('stroke', '#eee');
-                            line.setAttribute('stroke-width', '0.5');
-                            svg.appendChild(line);
-                        });
-                    }
-
-                    // Walls
-                    plan.elements.filter(e => e.type === 'WALL').forEach(wall => {
-                        const points = wall.points.map(p => `${p.x * scale},${p.y * scale}`).join(' ');
-                        const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
-                        poly.setAttribute('points', points);
-                        poly.setAttribute('fill', 'none');
-                        poly.setAttribute('stroke', wall.layer === 'EXTERIOR' ? '#222' : '#666');
-                        poly.setAttribute('stroke-width', wall.layer === 'EXTERIOR' ? '3' : '1.5');
-                        svg.appendChild(poly);
-                    });
-
-                    // Columns
-                    if (document.getElementById('layerStructure').checked) {
-                        plan.elements.filter(e => e.type === 'COLUMN').forEach(col => {
-                            const c = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-                            c.setAttribute('x', (col.x - col.size/2)*scale);
-                            c.setAttribute('y', (col.y - col.size/2)*scale);
-                            c.setAttribute('width', col.size*scale);
-                            c.setAttribute('height', col.size*scale);
-                            c.setAttribute('fill', '#666');
-                            svg.appendChild(c);
-                        });
-                    }
-
-                    // Service Shafts
-                    plan.elements.filter(e => e.type === 'SHAFT').forEach(shaft => {
-                        const c = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-                        c.setAttribute('x', (shaft.x - shaft.size/2)*scale);
-                        c.setAttribute('y', (shaft.y - shaft.size/2)*scale);
-                        c.setAttribute('width', shaft.size*scale);
-                        c.setAttribute('height', shaft.size*scale);
-                        c.setAttribute('fill', shaft.purpose === 'MECHANICAL' ? '#10b981' : 
-                                        shaft.purpose === 'ELECTRICAL' ? '#fbbf24' : '#3b82f6');
-                        c.setAttribute('stroke', '#222');
-                        c.setAttribute('stroke-width', '1');
-                        svg.appendChild(c);
-                    });
-
-                    // Beams
-                    if (document.getElementById('layerStructure').checked) {
-                        plan.elements.filter(e => e.type === 'BEAM').forEach(beam => {
-                            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-                            line.setAttribute('x1', beam.points[0].x * scale);
-                            line.setAttribute('y1', beam.points[0].y * scale);
-                            line.setAttribute('x2', beam.points[1].x * scale);
-                            line.setAttribute('y2', beam.points[1].y * scale);
-                            line.setAttribute('stroke', '#999');
-                            line.setAttribute('stroke-width', '1');
-                            line.setAttribute('stroke-dasharray', '4,2');
-                            svg.appendChild(line);
-                        });
-                    }
-
-                    // Electrical overlays
-                    if (document.getElementById('layerElectrical').checked) {
-                        plan.elements.filter(e => e.type === 'LIGHT').forEach(light => {
-                            const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-                            c.setAttribute('cx', light.x * scale);
-                            c.setAttribute('cy', light.y * scale);
-                            c.setAttribute('r', '4');
-                            c.setAttribute('fill', '#fbbf24');
-                            svg.appendChild(c);
-                        });
-                    }
-
-                    // Plumbing overlays
-                    if (document.getElementById('layerPlumbing').checked) {
-                        plan.elements.filter(e => e.type === 'FLOOR_WASTE').forEach(waste => {
-                            const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-                            c.setAttribute('cx', waste.x * scale);
-                            c.setAttribute('cy', waste.y * scale);
-                            c.setAttribute('r', '5');
-                            c.setAttribute('fill', '#3b82f6');
-                            svg.appendChild(c);
-                        });
-                    }
-
-                    // Mechanical overlays
-                    if (document.getElementById('layerMechanical').checked) {
-                        plan.elements.filter(e => e.type === 'DIFFUSER').forEach(diff => {
-                            const c = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-                            c.setAttribute('x', (diff.x - diff.size/2)*scale);
-                            c.setAttribute('y', (diff.y - diff.size/2)*scale);
-                            c.setAttribute('width', diff.size*scale);
-                            c.setAttribute('height', diff.size*scale);
-                            c.setAttribute('fill', '#10b981');
-                            svg.appendChild(c);
-                        });
-                    }
-
-                    // Fire overlays
-                    if (document.getElementById('layerFire').checked) {
-                        plan.elements.filter(e => e.type === 'SPRINKLER').forEach(spr => {
-                            const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-                            c.setAttribute('cx', spr.x * scale);
-                            c.setAttribute('cy', spr.y * scale);
-                            c.setAttribute('r', '3');
-                            c.setAttribute('fill', '#ef4444');
-                            svg.appendChild(c);
-                        });
-                    }
-
-                    canvas.appendChild(svg);
+                <div id="floorViewerRoot" style="background:#fff;border-radius:8px;width:100%;height:100%;max-width:80rem;overflow:hidden"></div>`,
+                // Esc and backdrop clicks also release the viewer (WebGL context, render loop)
+                () => {
+                    floorViewer?.dispose();
+                    floorViewer = null;
                 });
-            }
-
-            setTimeout(renderFloorPlan, 100);
-
-            // Auto-refresh floor plan when building model is updated
-            document.getElementById('updateBtn').addEventListener('click', () => {
-                setTimeout(() => {
-                    const openModal = document.getElementById('floorPlanModal');
-                    if (openModal && window.renderFloorPlan) {
-                        renderFloorPlan();
-                    }
-                }, 500);
-            });
-
-            document.getElementById('closeFloorModal').addEventListener('click', () => modal.remove());
-            document.getElementById('floorLevelSelector').addEventListener('change', (e) => { currentLevel = parseInt(e.target.value); renderFloorPlan(); });
-            document.getElementById('zoomIn').addEventListener('click', () => { scale *= 1.2; renderFloorPlan(); });
-            document.getElementById('zoomOut').addEventListener('click', () => { scale /= 1.2; renderFloorPlan(); });
-            document.getElementById('exportDxfBtn').addEventListener('click', async () => {
-                const btn = document.getElementById('exportDxfBtn');
-                btn.textContent = '⏳ Generating…';
-                btn.disabled = true;
-                try {
-                    const res = await fetch('/api/v1/export-dxf', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ params: skyscraper.parameters, type: 'floor', level: currentLevel })
-                    });
-                    if (!res.ok) throw new Error(await res.text());
-                    const dxf = await res.text();
-                    const blob = new Blob([dxf], { type: 'application/dxf' });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = `floor_plan_level_${currentLevel}.dxf`;
-                    a.click();
-                    URL.revokeObjectURL(url);
-                } catch (err) {
-                    alert('DXF export failed: ' + err.message);
-                } finally {
-                    btn.textContent = '⬇ Export DXF';
-                    btn.disabled = false;
+            floorViewer = new FloorLayoutViewer(skyscraper, document.getElementById('floorViewerRoot'), {
+                level: 20,
+                onClose: () => {
+                    floorViewer?.dispose();
+                    floorViewer = null;
+                    modal.remove();
                 }
             });
+        });
 
-            modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+        // Keep an open viewer in step with parameter changes
+        document.getElementById('updateBtn').addEventListener('click', () => {
+            setTimeout(() => floorViewer?.refresh(), 500);
         });
 
         // Amenity Assignment Functionality
@@ -1798,16 +1595,38 @@
             q1: { storeys: 78, buildingWidth: 23, buildingDepth: 32, typicalFloorHeight: 4.0, coreRatio: 0.28, region: 'AU' }
         };
 
+        // Typology templates come from the server (examples/templates), so the numbers live in one place.
+        // They are added to the same dropdown under their own heading; keys start with "tpl:".
+        const templatePresets = {};
+        fetch('/api/v1/templates')
+            .then(r => (r.ok ? r.json() : null))
+            .then(data => {
+                if (!data?.templates?.length) return;
+                const select = document.getElementById('building-preset');
+                const group = document.createElement('optgroup');
+                group.label = 'Typology templates';
+                for (const t of data.templates) {
+                    templatePresets[`tpl:${t.id}`] = { ...t.parameters, region: t.region };
+                    const option = document.createElement('option');
+                    option.value = `tpl:${t.id}`;
+                    option.textContent = t.label;
+                    option.title = t.description;
+                    group.appendChild(option);
+                }
+                select.appendChild(group);
+            })
+            .catch(() => { /* templates are optional; the reference buildings still work */ });
+
         // Load Preset Building Handler
         document.getElementById('loadPresetBtn').addEventListener('click', () => {
             const presetId = document.getElementById('building-preset').value;
-            
-            if (!presetId || !buildingPresets[presetId]) {
+            const preset = templatePresets[presetId] ?? buildingPresets[presetId];
+
+            if (!presetId || !preset) {
                 setStatus('⚠️ Please select a building preset first');
                 return;
             }
 
-            const preset = buildingPresets[presetId];
             const presetName = document.getElementById('building-preset').selectedOptions[0].text;
 
             // Update form fields
@@ -1815,14 +1634,21 @@
             document.getElementById('param-width').value = preset.buildingWidth;
             document.getElementById('param-depth').value = preset.buildingDepth;
             document.getElementById('param-floorHeight').value = preset.typicalFloorHeight;
-            document.getElementById('param-coreRatio').value = preset.coreRatio;
-            document.getElementById('coreRatioValue').textContent = `${Math.round(preset.coreRatio * 100)}%`;
             document.getElementById('param-region').value = preset.region;
             document.getElementById('param-region').dispatchEvent(new Event('change'));
 
             // Apply parameters
             skyscraper.updateParameters(preset);
             saveParamsToStorage(preset);
+            // Floor amenities from a template (the reference buildings have none); invalid ones are skipped
+            for (const [level, type] of Object.entries(preset.amenities ?? {})) {
+                try { skyscraper.setFloorAmenity(Number(level), type); } catch (err) { console.warn(err); }
+            }
+
+            // Show the value the model actually holds: it clamps out-of-range inputs (e.g. Sky Tower's 0.70 becomes 0.50)
+            const appliedCoreRatio = skyscraper.parameters.coreRatio;
+            document.getElementById('param-coreRatio').value = appliedCoreRatio;
+            document.getElementById('coreRatioValue').textContent = `${Math.round(appliedCoreRatio * 100)}%`;
 
             // Refresh 3D view in-place
             viewer.update();
@@ -1884,13 +1710,13 @@
         }
 
         // Mount a dialog whose full markup is supplied as HTML (Floor Layouts, Trade Pack, Brief, AI Settings).
-        function mountDialog(id, className, html) {
+        function mountDialog(id, className, html, onClose) {
             const el = document.createElement('div');
             el.id = id;
             el.className = className;
             el.innerHTML = html;
             document.body.appendChild(el);
-            attachDialog(el);
+            attachDialog(el, onClose);
             return el;
         }
 
@@ -1931,8 +1757,9 @@
         tipEl.id = 'tooltip';
         tipEl.hidden = true;
         document.body.appendChild(tipEl);
-        document.addEventListener('mouseover', (e) => {
-            const t = e.target.closest ? e.target.closest('[data-tip]') : null;
+        // Shows the tip for an element (or the nearest ancestor with data-tip); hides it for null
+        function showTipFor(target) {
+            const t = target && target.closest ? target.closest('[data-tip]') : null;
             if (!t) { tipEl.hidden = true; return; }
             tipEl.textContent = t.dataset.tip;
             tipEl.hidden = false;
@@ -1942,7 +1769,13 @@
             const left = Math.min(Math.max(8, r.left), window.innerWidth - tipEl.offsetWidth - 8);
             tipEl.style.left = left + 'px';
             tipEl.style.top = top + 'px';
-        });
+        }
+        document.addEventListener('mouseover', (e) => showTipFor(e.target));
+        // Keyboard users get the same tips: show on focus, hide on blur
+        document.addEventListener('focusin', (e) => showTipFor(e.target));
+        document.addEventListener('focusout', () => { tipEl.hidden = true; });
+        // The "?" help icons are not focusable by default; make them reachable by Tab
+        document.querySelectorAll('.help-icon').forEach(icon => { icon.tabIndex = 0; });
 
         // Remember which collapsible sections are open
         const SEC_KEY = 'tpt_sidebar_sections';
@@ -2187,11 +2020,139 @@
             materialsRegistry.pricingFactorOverride = regionOverrides[code]?.pricingFactor?.value ?? null;
         }
 
-        // Parameters sent to the server: the model's, plus the region on the form and any pricing edit
+        // ── Item rates: user unit rates that replace the reference rate for single items ──
+        const RATE_KEY = 'tpt_rate_overrides';
+        let itemRates = (() => {
+            try {
+                return materialsRegistry.validateRateOverrides(JSON.parse(localStorage.getItem(RATE_KEY) || 'null')).rates;
+            } catch {
+                return {};
+            }
+        })();
+
+        function countRateOverrides() {
+            return Object.values(itemRates).reduce((n, items) => n + Object.keys(items).length, 0);
+        }
+
+        function applyItemRates() {
+            materialsRegistry.setRateOverrides(itemRates);
+        }
+
+        function saveItemRates() {
+            localStorage.setItem(RATE_KEY, JSON.stringify(itemRates));
+            applyItemRates();
+            renderRateSummary();
+        }
+
+        function renderRateSummary() {
+            const n = countRateOverrides();
+            document.getElementById('rate-summary').textContent = n
+                ? `${n} item rate${n === 1 ? '' : 's'} changed from the reference.`
+                : 'All rates are the reference rates.';
+        }
+
+        function renderRateRows() {
+            document.getElementById('rate-rows').innerHTML = materialsRegistry.listRates().map(r => {
+                const override = itemRates[r.category]?.[r.code];
+                const search = escapeHtml(`${r.description} ${r.code} ${r.category}`.toLowerCase());
+                return `<tr data-row data-search="${search}" class="border-t">
+                    <td class="p-1"><div>${escapeHtml(r.description)}</div><div class="text-gray-400">${escapeHtml(r.category)} · ${escapeHtml(r.code)}</div></td>
+                    <td class="p-1">${escapeHtml(r.unit)}</td>
+                    <td class="p-1 text-right">${r.defaultRate.toLocaleString()}</td>
+                    <td class="p-1"><input type="number" min="0" step="any" class="param-input w-24" aria-label="Rate for ${escapeHtml(r.description)}"
+                        data-cat="${escapeHtml(r.category)}" data-code="${escapeHtml(r.code)}" data-default="${r.defaultRate}"
+                        value="${override ?? ''}" placeholder="${r.defaultRate}"></td>
+                </tr>`;
+            }).join('');
+            renderRateSummary();
+        }
+
+        applyItemRates();
+        renderRateRows();
+
+        document.getElementById('rate-rows').addEventListener('change', (e) => {
+            const input = e.target.closest('input[data-code]');
+            if (!input) return;
+            const cat = input.dataset.cat;
+            const code = input.dataset.code;
+            const def = Number(input.dataset.default);
+            const raw = input.value.trim();
+            const value = raw === '' ? NaN : Number(raw);
+            if (raw === '' || value === def) {
+                // Back to the reference: drop the override
+                if (itemRates[cat]) {
+                    delete itemRates[cat][code];
+                    if (!Object.keys(itemRates[cat]).length) delete itemRates[cat];
+                }
+            } else if (Number.isFinite(value) && value > 0) {
+                (itemRates[cat] ??= {})[code] = value;
+            } else {
+                input.value = itemRates[cat]?.[code] ?? '';
+                toast('Enter a rate above zero', 'error');
+                return;
+            }
+            saveItemRates();
+        });
+
+        document.getElementById('rate-search').addEventListener('input', (e) => {
+            const q = e.target.value.trim().toLowerCase();
+            for (const row of document.querySelectorAll('#rate-rows [data-row]')) {
+                row.hidden = Boolean(q) && !row.dataset.search.includes(q);
+            }
+        });
+
+        document.getElementById('rate-reset').addEventListener('click', () => {
+            itemRates = {};
+            saveItemRates();
+            renderRateRows();
+            toast('Item rates reset to the reference rates', 'success');
+        });
+
+        document.getElementById('rate-export').addEventListener('click', () => {
+            if (!countRateOverrides()) { toast('Nothing to export: no item rates are changed.', 'info'); return; }
+            const doc = { format: 'tpt-item-rates', version: 1, savedAt: new Date().toISOString(), rates: itemRates };
+            const blob = new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'item-rates.tptrates.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            toast('Saved item-rates.tptrates.json to your Downloads folder', 'success');
+        });
+
+        document.getElementById('rate-import').addEventListener('click', () => document.getElementById('rate-import-file').click());
+        document.getElementById('rate-import-file').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            e.target.value = '';
+            if (!file) return;
+            try {
+                const data = JSON.parse(await file.text());
+                const input = data && data.format === 'tpt-item-rates' ? data.rates : data;
+                const { rates, errors } = materialsRegistry.validateRateOverrides(input);
+                if (errors.length) {
+                    toast(`Rates not loaded: ${errors.slice(0, 3).join('; ')}`, 'error', 8000);
+                    return;
+                }
+                itemRates = rates;
+                saveItemRates();
+                renderRateRows();
+                toast(`Loaded ${countRateOverrides()} item rate${countRateOverrides() === 1 ? '' : 's'}`, 'success');
+            } catch (err) {
+                toast(`Could not read that file: ${err.message}`, 'error', 6000);
+            }
+        });
+
+        // Parameters sent to the server: the model's, plus the region on the form, any pricing edit and item rates
         function serverParams() {
             const code = currentRegionCode();
             const factor = regionOverrides[code]?.pricingFactor?.value;
-            return { ...skyscraper.parameters, region: code, ...(factor !== undefined ? { pricingFactor: factor } : {}) };
+            return {
+                ...skyscraper.parameters,
+                region: code,
+                ...(factor !== undefined ? { pricingFactor: factor } : {}),
+                ...(countRateOverrides() ? { rateOverrides: itemRates } : {})
+            };
         }
 
         const BADGE_STYLES = {
@@ -2347,6 +2308,36 @@
 
         applyRegionToModel(currentRegionCode());
         renderRegionPanel();
+
+        // Share-link extras, applied last because they use the region, rate and carbon controls above.
+        // Each one is validated the same way as an imported file; an invalid one is skipped with a message.
+        (function applyShareExtras() {
+            const shared = readSharedParamsFromUrl();
+            if (!shared) return;
+            const problems = [];
+            if (shared.regionProfile) {
+                try {
+                    const { code, overrides } = parseRegionProfile(shared.regionProfile);
+                    regionOverrides[code] = overrides;
+                    saveRegionOverrides();
+                    applyRegionToModel(currentRegionCode());
+                    renderRegionPanel();
+                } catch (err) { problems.push(`region edits (${err.message})`); }
+            }
+            if (shared.rateOverrides) {
+                const { rates, errors } = materialsRegistry.validateRateOverrides(shared.rateOverrides);
+                if (errors.length) problems.push(`item rates (${errors[0]})`);
+                else { itemRates = rates; saveItemRates(); renderRateRows(); }
+            }
+            if (shared.carbonBudget !== undefined) {
+                if (typeof shared.carbonBudget === 'number' && shared.carbonBudget > 0) {
+                    carbonMonitor.setBudget(shared.carbonBudget);
+                    document.getElementById('carbon-budget-label').textContent = 'Target from share link';
+                    updateCarbonBudgetUI();
+                } else problems.push('carbon target (must be a positive number)');
+            }
+            if (problems.length) toast(`Share link: skipped ${problems.join('; ')}`, 'error', 8000);
+        })();
     </script>
 </body>
 </html>

@@ -10,6 +10,27 @@
 
 import materialsRegistry from '../core/MaterialsRegistry.js';
 
+// JSON for embedding inside a <script> block: no raw < > & or line separators, so the
+// value cannot close the script element
+function scriptJson(value) {
+  return JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
+// Escape user-supplied text before it is placed in HTML
+export function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export default class SubcontractorTenderEngine {
   constructor(buildingModel) {
     this.building = buildingModel;
@@ -32,7 +53,8 @@ export default class SubcontractorTenderEngine {
       tradeName: this._tradeName(tradeCode)
     };
 
-    const itemsJson = JSON.stringify(lineItems.map(item => ({
+    // Escaped for embedding in a <script> block: no raw < > & or line separators
+    const itemsJson = scriptJson(lineItems.map(item => ({
       code: this._itemCode(item),
       description: item.item || item.description || '',
       unit: item.unit || 'item',
@@ -44,7 +66,7 @@ export default class SubcontractorTenderEngine {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tender Package — ${project.tradeName} — ${project.name}</title>
+<title>Tender Package — ${escapeHtml(project.tradeName)} — ${escapeHtml(project.name)}</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; color: #1a1a1a; background: #f5f5f5; }
@@ -89,9 +111,9 @@ export default class SubcontractorTenderEngine {
 </head>
 <body>
 <div class="header">
-  <h1>${project.tradeName} — Tender Package</h1>
-  <div class="subtitle">${project.name} &nbsp;·&nbsp; ${project.address}</div>
-  <div class="subtitle">Client: ${project.client} &nbsp;·&nbsp; Issued: ${project.issueDate}${project.closingDate ? ' &nbsp;·&nbsp; Closing: ' + project.closingDate : ''}</div>
+  <h1>${escapeHtml(project.tradeName)} — Tender Package</h1>
+  <div class="subtitle">${escapeHtml(project.name)} &nbsp;·&nbsp; ${escapeHtml(project.address)}</div>
+  <div class="subtitle">Client: ${escapeHtml(project.client)} &nbsp;·&nbsp; Issued: ${escapeHtml(project.issueDate)}${project.closingDate ? ' &nbsp;·&nbsp; Closing: ' + escapeHtml(project.closingDate) : ''}</div>
   <div class="badge">PRELIMINARY — QUANTITIES PRE-FILLED BY PROJECT TEAM</div>
 </div>
 
@@ -151,8 +173,8 @@ export default class SubcontractorTenderEngine {
 <input type="file" id="profile-loader" accept=".subprofile,.json" style="display:none" onchange="onProfileLoaded(event)" />
 
 <script>
-const TRADE_CODE = ${JSON.stringify(tradeCode)};
-const PROJECT_NAME = ${JSON.stringify(project.name)};
+const TRADE_CODE = ${scriptJson(tradeCode)};
+const PROJECT_NAME = ${scriptJson(project.name)};
 const ITEMS = ${itemsJson};
 
 function fmt(n) {
@@ -313,7 +335,13 @@ buildTable();
 
   parseTenderReturn(jsonString) {
     const data = typeof jsonString === 'string' ? JSON.parse(jsonString) : jsonString;
-    const totalPrice = data.lineItems.reduce((s, i) => s + (i.total || 0), 0);
+    const totalPrice = data.lineItems.reduce((sum, item) => {
+      const total = item.total ?? 0;
+      if (typeof total !== 'number' || !Number.isFinite(total)) {
+        throw new TypeError(`line item ${item.code ?? '(no code)'} total must be a number`);
+      }
+      return sum + total;
+    }, 0);
     return {
       trade: data.trade,
       projectName: data.projectName,

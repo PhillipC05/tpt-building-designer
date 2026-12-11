@@ -1,0 +1,12 @@
+{
+  "region": "SG",
+  "storeys": 25,
+  "buildingWidth": 30,
+  "buildingDepth": 24,
+  "typicalFloorHeight": 3.2,
+  "groundFloorHeight": 5.0,
+  "coreRatio": 0.22,
+  "latitude": 1.3521,
+  "longitude": 103.8198,
+  "amenities": { "0": "lobby", "1": "gym" }
+}

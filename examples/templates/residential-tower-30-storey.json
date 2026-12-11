@@ -1,0 +1,12 @@
+{
+  "region": "AU",
+  "storeys": 30,
+  "buildingWidth": 24,
+  "buildingDepth": 18,
+  "typicalFloorHeight": 3.0,
+  "groundFloorHeight": 4.0,
+  "coreRatio": 0.2,
+  "latitude": -33.8688,
+  "longitude": 151.2093,
+  "amenities": { "0": "lobby", "1": "gym" }
+}

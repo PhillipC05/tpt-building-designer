@@ -67,7 +67,7 @@ Singleton for regional building codes. Call `setRegion('NZ')` before generating.
 The entire project uses `"type": "module"` — all imports use ESM syntax. Some modules use `export default ClassName`, others use `export class ClassName`. Check the actual export before importing.
 
 ### Stub Modules
-Several modules have placeholder implementations and produce no meaningful output but do not crash: `ThreeDViewer`, `FloorPlanGenerator`, `RenderingEngine`, `ConstructionProgrammeGanttGenerator`, `CodeComplianceReportGenerator`, `EmbodiedCarbonReportingDashboard`, `ElementQuantityTakeoff`, `MEPWiringVisualization`, `StructuralBendingMomentDiagrams`. `Building3DRenderer` requires a DOM and is intentionally commented out in `index.js`.
+Several modules have placeholder implementations and produce no meaningful output but do not crash: `RenderingEngine`, `ConstructionProgrammeGanttGenerator`, `CodeComplianceReportGenerator`, `EmbodiedCarbonReportingDashboard`, `ElementQuantityTakeoff`, `MEPWiringVisualization`, `StructuralBendingMomentDiagrams`. `Building3DRenderer` requires a DOM and is intentionally commented out in `index.js`.
 
 Optional integration stubs (log a console warning and return null when no API key is configured): `EPDIntegration`, `LivePricingIntegration`, `PrimaveraExporter`.
 

@@ -3,7 +3,8 @@
  * region panel; it is not stored as data for the region. Each preset has its source.
  *
  * NZ: Z-values from the MBIE "Z-values to determine seismic risk" page. The region default (0.4) is the
- * Wellington value; choose a preset to use another city.
+ * Wellington value, kept as the conservative fallback (the higher of the two); choose a preset to use
+ * another city. See docs/regions.md, Decisions.
  */
 export const HAZARD_PRESETS = Object.freeze({
   NZ: Object.freeze([

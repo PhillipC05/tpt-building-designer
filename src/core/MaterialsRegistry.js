@@ -11,7 +11,9 @@ export class MaterialsRegistry {
         this.pricingRegion = 'NZ';
         // A user-set factor that replaces the region's factor while set (null = use the region's)
         this.pricingFactorOverride = null;
-        
+        // User unit rates: { category: { code: rate } }. Each one replaces the reference rate for that item only
+        this.rateOverrides = {};
+
         // Pricing factors by region come from the region catalogue (src/regions)
         this.regionPricingFactors = pricingFactors();
     }
@@ -248,20 +250,73 @@ export class MaterialsRegistry {
         return this.pricingFactorOverride ?? (this.regionPricingFactors[this.pricingRegion] || 1.0);
     }
 
+    /** Replace the user's unit rates. Non-plain input is treated as no overrides. */
+    setRateOverrides(overrides) {
+        this.rateOverrides = overrides && typeof overrides === 'object' && !Array.isArray(overrides) ? overrides : {};
+    }
+
+    /** The unit rate used for an item: the user's rate when one is set, otherwise the reference rate. */
+    getRate(category, code) {
+        const override = this.rateOverrides?.[category]?.[code];
+        if (override !== undefined) return override;
+        return this.getMaterial(category, code)?.cost;
+    }
+
+    /** Every priced item with its reference rate, for the rates editor. Preliminaries percentages are included. */
+    listRates() {
+        const rows = [];
+        for (const [category, items] of Object.entries(this.materials)) {
+            for (const [code, m] of Object.entries(items)) {
+                rows.push({ category, code, description: m.description, unit: m.unit, defaultRate: m.cost });
+            }
+        }
+        return rows;
+    }
+
+    /**
+     * Check a rates object of the form { category: { code: rate } }. Only known items with a positive
+     * finite rate are kept. Returns { rates, errors }; errors are human-readable messages.
+     */
+    validateRateOverrides(input) {
+        const rates = {};
+        const errors = [];
+        if (input === undefined || input === null) return { rates, errors };
+        if (typeof input !== 'object' || Array.isArray(input)) {
+            return { rates, errors: ['rates must be an object of category → code → rate'] };
+        }
+        for (const [category, items] of Object.entries(input)) {
+            if (!this.materials[category]) { errors.push(`unknown category "${category}"`); continue; }
+            if (!items || typeof items !== 'object' || Array.isArray(items)) {
+                errors.push(`${category} must be an object of code → rate`);
+                continue;
+            }
+            for (const [code, rate] of Object.entries(items)) {
+                if (!this.materials[category][code]) { errors.push(`unknown item ${category}/${code}`); continue; }
+                if (typeof rate !== 'number' || !Number.isFinite(rate) || rate <= 0) {
+                    errors.push(`${category}/${code}: rate must be a positive number`);
+                    continue;
+                }
+                (rates[category] ??= {})[code] = rate;
+            }
+        }
+        return { rates, errors };
+    }
+
     calculateLineItem(category, code, quantity) {
         const material = this.getMaterial(category, code);
         if (!material) return null;
 
         const regionFactor = this.getRegionFactor();
-        
+        const rate = this.getRate(category, code);
+
         return {
             category,
             code,
             description: material.description,
             quantity,
             unit: material.unit,
-            unitCost: Math.round(material.cost * regionFactor * 100) / 100,
-            totalCost: Math.round(quantity * material.cost * regionFactor * 100) / 100,
+            unitCost: Math.round(rate * regionFactor * 100) / 100,
+            totalCost: Math.round(quantity * rate * regionFactor * 100) / 100,
             unitWeight: material.unitWeight || 0,
             totalWeight: quantity * (material.unitWeight || 0),
             carbon: quantity * (material.carbon || 0),
@@ -390,11 +445,12 @@ export class MaterialsRegistry {
         const totalCarbon = boq.reduce((sum, item) => sum + item.carbon, 0);
 
         // Apply percentage based preliminaries
-        const insurance = subtotal * (this.materials.preliminaries.INSURANCE_CONTRACTORS.cost + this.materials.preliminaries.INSURANCE_PUBLIC.cost) / 100;
-        const bond = subtotal * this.materials.preliminaries.PERFORMANCE_BOND.cost / 100;
-        const overhead = subtotal * this.materials.preliminaries.PRELIM_OVERHEAD.cost / 100;
-        const profit = subtotal * this.materials.preliminaries.PROFIT_MARGIN.cost / 100;
-        const contingency = subtotal * this.materials.preliminaries.CONTINGENCY.cost / 100;
+        const pct = code => this.getRate('preliminaries', code);
+        const insurance = subtotal * (pct('INSURANCE_CONTRACTORS') + pct('INSURANCE_PUBLIC')) / 100;
+        const bond = subtotal * pct('PERFORMANCE_BOND') / 100;
+        const overhead = subtotal * pct('PRELIM_OVERHEAD') / 100;
+        const profit = subtotal * pct('PROFIT_MARGIN') / 100;
+        const contingency = subtotal * pct('CONTINGENCY') / 100;
 
         const totalCost = subtotal + insurance + bond + overhead + profit + contingency;
 
@@ -429,8 +485,8 @@ export class MaterialsRegistry {
             description: material.description,
             quantity,
             unit: material.unit,
-            unitPrice: material.cost,
-            total: quantity * material.cost,
+            unitPrice: this.getRate(category, code),
+            total: quantity * this.getRate(category, code),
             delivery: 'Lay down area',
             status: 'DRAFT'
         };

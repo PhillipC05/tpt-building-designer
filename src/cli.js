@@ -9,9 +9,10 @@
  * discipline report to the console and exports the document set.
  */
 
-import { readFileSync } from 'fs';
+import { readFileSync, readdirSync, existsSync, writeFileSync, mkdirSync } from 'fs';
+import { join } from 'path';
 import { parseArgs } from 'node:util';
-import { resolve as resolveRegion } from './regions/index.js';
+import { resolve as resolveRegion, list as listRegions } from './regions/index.js';
 import standardsRegistry from './core/StandardsRegistry.js';
 import materialsRegistry from './core/MaterialsRegistry.js';
 import { TradePackGenerator } from './output/TradePackGenerator.js';
@@ -28,9 +29,15 @@ Options:
   --storeys <n>     number of storeys (overrides --params)
   --width <m>       building width in metres (overrides --params)
   --depth <m>       building depth in metres (overrides --params)
-  --region <code>   standards and pricing region: ${Object.keys(standardsRegistry.standards).join(' ')}
-                    (default NZ, or the "region" key in --params)
+  --region <code>   standards and pricing region (default NZ, or the "region" key in --params);
+                    run --list-regions for the codes
+  --list-regions    print every region code and name, then exit
+  --list-examples   print the starter designs in examples/ and examples/templates/, then exit
+  --init <name>     write a typology template (see --list-examples) to <name>.json in the current folder
+  --format json     print a machine-readable summary to stdout instead of the report (no document export)
+  --batch <dir>     summarise every parameter file in <dir> to JSON in --out (default ./output), with a manifest.json
   --out <dir>       folder for exported documents (default ./output)
+  --formats <list>  documents to write, comma separated: pdf, xlsx, ifc, dxf (default all)
   --no-reports      print the report only; skip document export
   --sweep <a:b:c>   compare storey counts a to b in steps of c (cost and carbon per m², lettable area)
   --site-data <file> GeoJSON site file (height limits, parcels, hazard zones); see docs/site-data.md
@@ -55,6 +62,12 @@ try {
       placement: { type: 'string' },
       offset: { type: 'string' },
       'no-reports': { type: 'boolean', default: false },
+      'list-regions': { type: 'boolean', default: false },
+      'list-examples': { type: 'boolean', default: false },
+      init: { type: 'string' },
+      format: { type: 'string' },
+      batch: { type: 'string' },
+      formats: { type: 'string' },
       help: { type: 'boolean', short: 'h', default: false },
     },
     strict: true,
@@ -68,6 +81,117 @@ if (args.help) {
   console.log(HELP);
   process.exit(0);
 }
+
+if (args['list-regions']) {
+  for (const { code, name, continent } of listRegions()) {
+    console.log(`${code.padEnd(5)} ${name} (${continent})`);
+  }
+  process.exit(0);
+}
+
+if (args['list-examples']) {
+  const folders = [['examples', 'starter designs'], [join('examples', 'templates'), 'typology templates']];
+  for (const [folder, label] of folders) {
+    if (!existsSync(folder)) continue;
+    console.log(`${label} (${folder}):`);
+    for (const file of readdirSync(folder).filter(f => f.endsWith('.json') && f !== 'index.json').sort()) {
+      const p = JSON.parse(readFileSync(join(folder, file), 'utf8'));
+      console.log(`  ${join(folder, file).padEnd(52)} ${String(p.storeys ?? '?').padStart(3)} storeys  ${p.region ?? 'NZ'}`);
+    }
+    console.log('');
+  }
+  console.log('Use one with: npm start -- --params <path>');
+  process.exit(0);
+}
+
+if (args.init !== undefined) {
+  // Accept "office-mid-rise-8-storey" or the file name with .json
+  const name = args.init.replace(/\.json$/i, '');
+  const source = [join('examples', 'templates', `${name}.json`), join('examples', `${name}.json`)].find(p => existsSync(p));
+  if (!source) {
+    console.error(`No example called "${args.init}". Run --list-examples to see the names.`);
+    process.exit(1);
+  }
+  const target = `${name}.json`;
+  if (existsSync(target)) {
+    console.error(`${target} already exists here. Move it or choose another folder, then run again.`);
+    process.exit(1);
+  }
+  writeFileSync(target, readFileSync(source, 'utf8'));
+  console.log(`Wrote ${target} from ${source}. Run it with: npm start -- --params ${target}`);
+  process.exit(0);
+}
+
+if (args.format !== undefined && args.format !== 'json') {
+  console.error(`--format must be "json", got "${args.format}"`);
+  process.exit(1);
+}
+
+// Which documents to write. pdf and xlsx come from ReportGenerator; ifc and dxf from their exporters.
+const ALL_FORMATS = ['pdf', 'xlsx', 'ifc', 'dxf'];
+const formats = args.formats === undefined
+  ? ALL_FORMATS
+  : args.formats.split(',').map(f => f.trim().toLowerCase()).filter(Boolean);
+const unknownFormat = formats.find(f => !ALL_FORMATS.includes(f));
+if (unknownFormat) {
+  console.error(`--formats: unknown format "${unknownFormat}" (use pdf, xlsx, ifc, dxf)`);
+  process.exit(1);
+}
+
+// Machine-readable summary of one design: geometry, parameters and the BOQ totals
+function summaryFor(building, region) {
+  const boq = materialsRegistry.generateBOQ(building).summary;
+  return {
+    region,
+    parameters: building.parameters,
+    totalHeight: building.totalHeight,
+    grossFloorArea: building.grossFloorArea,
+    netLettableArea: building.netLettableArea,
+    boq: {
+      subtotal: boq.subtotal,
+      totalCost: boq.totalCost,
+      costPerM2: boq.costPerM2,
+      totalWeight: boq.totalWeight,
+      totalCarbon: boq.totalCarbon,
+      projectDurationWeeks: boq.projectDurationWeeks
+    }
+  };
+}
+
+// Summarise every parameter file in a folder, one JSON file per design plus a manifest
+function runBatch(dir, outDir) {
+  if (!existsSync(dir)) {
+    console.error(`--batch folder not found: ${dir}`);
+    process.exit(1);
+  }
+  mkdirSync(outDir, { recursive: true });
+  const files = readdirSync(dir).filter(f => f.endsWith('.json') && f !== 'index.json').sort();
+  const manifest = [];
+  let failures = 0;
+  for (const file of files) {
+    const name = file.replace(/\.json$/, '');
+    const output = `${name}.summary.json`;
+    try {
+      const { region: fileRegion, ...params } = JSON.parse(readFileSync(join(dir, file), 'utf8'));
+      const region = fileRegion ?? 'NZ';
+      const building = createSkyscraper({ parameters: params, region });
+      materialsRegistry.setRegion(region);
+      const summary = summaryFor(building, region);
+      writeFileSync(join(outDir, output), JSON.stringify(summary, null, 2));
+      manifest.push({ file, status: 'ok', output, totalCost: summary.boq.totalCost });
+      console.log(`ok      ${file} -> ${join(outDir, output)}`);
+    } catch (err) {
+      failures++;
+      manifest.push({ file, status: 'failed', error: err.message });
+      console.error(`failed  ${file}: ${err.message}`);
+    }
+  }
+  writeFileSync(join(outDir, 'manifest.json'), JSON.stringify({ generated: new Date().toISOString(), files: manifest }, null, 2));
+  console.log(`${files.length - failures} of ${files.length} designs written to ${outDir} (manifest.json lists them)`);
+  process.exit(failures ? 1 : 0);
+}
+
+if (args.batch !== undefined) runBatch(args.batch, args.out);
 
 // Parameter file first, then individual flags on top of it
 let fileParams = {};
@@ -104,6 +228,11 @@ materialsRegistry.setRegion(region);
 
 if (args.sweep !== undefined) {
   printStoreySweep(args.sweep, { parameters: { ...fileParams, ...flagParams }, region });
+  process.exit(0);
+}
+
+if (args.format === 'json') {
+  console.log(JSON.stringify(summaryFor(skyscraper, region), null, 2));
   process.exit(0);
 }
 
@@ -394,10 +523,24 @@ if (args['no-reports']) {
 } else {
     const reports = new ReportGenerator(skyscraper);
     try {
-        const generated = await reports.exportAllReports(args.out);
+        mkdirSync(args.out, { recursive: true });
+        const generated = await reports.exportAllReports(args.out, formats.filter(f => f === 'pdf' || f === 'xlsx'));
         generated.forEach(report => {
             console.log(` ✅ Generated: ${report.path}`);
         });
+        if (formats.includes('ifc')) {
+            const file = join(args.out, 'Building.ifc');
+            writeFileSync(file, skyscraper.ifcExporter.generateIFC());
+            console.log(` ✅ Generated: ${file}`);
+        }
+        if (formats.includes('dxf')) {
+            const floor = join(args.out, 'FloorPlan-L1.dxf');
+            writeFileSync(floor, skyscraper.dxfExporter.exportFloorPlan(1));
+            console.log(` ✅ Generated: ${floor}`);
+            const site = join(args.out, 'SitePlan.dxf');
+            writeFileSync(site, skyscraper.dxfExporter.exportSitePlan());
+            console.log(` ✅ Generated: ${site}`);
+        }
         console.log('\n✅ All reports exported successfully');
     } catch (err) {
         console.error('❌ Report export failed:', err.message);

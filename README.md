@@ -4,6 +4,8 @@ A parametric, end-to-end high-rise building design system. All structural, cost,
 
 > **Web GUI** (browser) · **CLI** (Node.js) · **REST API** (Express) · **MIT Licensed**
 
+**Regions.** The tool covers 34 jurisdictions (`npm start -- --list-regions` shows the codes). New users start on a generic baseline that makes no claim about any country. Each region's standards, loads, hazard defaults and cost factor carry a status: *cited* (with a source), *indicative* (a placeholder to check), or *user* (your own edit). The GUI region panel and the CLI say which values are which (the printed reports do not show this yet). NZ was the first region built out, so some NZ examples are in more detail than the others. See [docs/regions.md](docs/regions.md).
+
 ---
 
 ## Features
@@ -22,7 +24,7 @@ A parametric, end-to-end high-rise building design system. All structural, cost,
 ### Cost & Carbon
 | Module | What it does |
 |--------|-------------|
-| **Cost Estimation Engine** | Elemental cost plan from first principles, rate libraries (NZ/AU) |
+| **Cost Estimation Engine** | Elemental cost plan from first principles, one set of reference unit rates scaled by a per-region cost factor; individual rates can be overridden (Item rates panel) |
 | **Carbon Footprint Calculator** | Embodied carbon (A1–A5) from material quantities, transport, and plant |
 | **Carbon Budget Monitor** | Live comparison of actual vs. target with presets (NZ Pathway, Green Star 6★, LEED Platinum, Net Zero) and substitution suggestions |
 | **Climate Scenario Modeller** | 100-year lifecycle carbon projection under IPCC 1.5 °C / 2.0 °C / 3.0 °C scenarios with NZ grid decarbonisation |

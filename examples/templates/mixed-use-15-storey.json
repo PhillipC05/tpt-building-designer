@@ -1,0 +1,12 @@
+{
+  "region": "UK",
+  "storeys": 15,
+  "buildingWidth": 26,
+  "buildingDepth": 20,
+  "typicalFloorHeight": 3.4,
+  "groundFloorHeight": 5.0,
+  "coreRatio": 0.23,
+  "latitude": 51.5074,
+  "longitude": -0.1278,
+  "amenities": { "0": "retail", "14": "gym" }
+}

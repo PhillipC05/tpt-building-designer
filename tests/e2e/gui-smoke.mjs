@@ -13,12 +13,16 @@
 import { spawn } from 'child_process';
 import { chromium } from 'playwright-core';
 
-const BASE = 'http://localhost:3737';
+// Use a dedicated port so a running dev server (npm run web, port 3737) is never
+// tested by mistake. Set E2E_PORT to override.
+const PORT = Number(process.env.E2E_PORT) || 3747;
+const BASE = `http://localhost:${PORT}`;
 const CHANNEL = process.env.PW_CHANNEL ?? 'chrome';
 
-async function waitForServer(timeoutMs = 30000) {
+async function waitForServer(server, timeoutMs = 30000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
+    if (server.exitCode !== null) throw new Error(`Test server exited early (code ${server.exitCode}); is port ${PORT} in use?`);
     try {
       const r = await fetch(`${BASE}/api/v1/health`);
       if (r.ok) return;
@@ -39,10 +43,10 @@ const check = async (name, fn) => {
   }
 };
 
-const server = spawn(process.execPath, ['server.js'], { stdio: 'ignore' });
+const server = spawn(process.execPath, ['server.js'], { stdio: 'ignore', env: { ...process.env, PORT: String(PORT) } });
 let browser;
 try {
-  await waitForServer();
+  await waitForServer(server);
   browser = await chromium.launch({ channel: CHANNEL || undefined, headless: true });
   const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
   // Skip the first-run tour so its modal does not block the checks below
@@ -310,6 +314,42 @@ try {
     } finally {
       await linked.close();
     }
+  });
+
+  await check('item rates: a share link applies the rate, shows it and sends it to the server', async () => {
+    const encoded = Buffer.from(JSON.stringify({
+      storeys: 12, buildingWidth: 30, buildingDepth: 24, typicalFloorHeight: 3.4, coreRatio: 0.2, region: 'NZ',
+      rateOverrides: { facade: { IGU_10_16_8: 555 } },
+    })).toString('base64url');
+    const linked = await context.newPage();
+    try {
+      await linked.goto(`${BASE}/#design=${encoded}`, { waitUntil: 'load', timeout: 60000 });
+      await linked.waitForFunction(() => document.getElementById('param-storeys').value === '12', null, { timeout: 60000 });
+      const saved = await linked.evaluate(() => JSON.parse(localStorage.getItem('tpt_rate_overrides')).facade.IGU_10_16_8);
+      if (saved !== 555) throw new Error(`rate not saved from share link: ${saved}`);
+      await linked.evaluate(() => { document.querySelector('details[data-sec="item-rates"]').open = true; });
+      const shown = await linked.inputValue('input[data-code="IGU_10_16_8"]');
+      if (shown !== '555') throw new Error(`rate table shows ${shown}`);
+      const [request] = await Promise.all([
+        linked.waitForRequest(r => r.url().includes('generate-trade-report')),
+        linked.click('[data-trade="FACADE"]'),
+      ]);
+      const sent = JSON.parse(request.postData()).parameters;
+      if (sent.rateOverrides?.facade?.IGU_10_16_8 !== 555) throw new Error('server did not receive the rate');
+      await linked.waitForSelector('#tradePackModal', { timeout: 20000 });
+      await linked.click('#closeTradeModal');
+      await linked.evaluate(() => localStorage.removeItem('tpt_rate_overrides'));
+    } finally {
+      await linked.close();
+    }
+  });
+
+  await check('Sky Tower preset: the core ratio shows the value the model applied (50%, not 70%)', async () => {
+    await page.selectOption('#building-preset', 'sky_tower');
+    await page.click('#loadPresetBtn');
+    await page.waitForFunction(() => document.getElementById('coreRatioValue').textContent === '50%', null, { timeout: 10000 });
+    const slider = Number(await page.inputValue('#param-coreRatio'));
+    if (slider !== 0.5) throw new Error(`slider shows ${slider}, expected 0.5`);
   });
 
   if (issues.length) failures.push(...issues.map(i => `page error -> ${i}`));

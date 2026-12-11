@@ -1,0 +1,22 @@
+{
+  "office-mid-rise-8-storey": {
+    "label": "Office, mid-rise (8 storeys, NZ)",
+    "description": "Eight-storey office on a 30 x 20 m plate. Starting point for a commercial low-to-mid-rise scheme."
+  },
+  "residential-tower-30-storey": {
+    "label": "Residential tower (30 storeys, AU)",
+    "description": "Thirty-storey apartment tower on a slender 24 x 18 m plate."
+  },
+  "hotel-tower-20-storey": {
+    "label": "Hotel tower (20 storeys, US)",
+    "description": "Twenty-storey hotel with a larger ground-floor lobby height."
+  },
+  "mixed-use-15-storey": {
+    "label": "Mixed use (15 storeys, UK)",
+    "description": "Fifteen storeys with a taller ground floor for retail or lobby use above."
+  },
+  "residential-tower-25-storey-sg": {
+    "label": "Residential tower (25 storeys, SG)",
+    "description": "Twenty-five-storey apartment block on a 30 x 24 m plate, using the Singapore region data."
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "region": "NZ",
+  "storeys": 8,
+  "buildingWidth": 30,
+  "buildingDepth": 20,
+  "typicalFloorHeight": 3.6,
+  "groundFloorHeight": 4.5,
+  "coreRatio": 0.22,
+  "latitude": -36.8485,
+  "longitude": 174.7633,
+  "amenities": { "0": "lobby", "7": "restaurant" }
+}

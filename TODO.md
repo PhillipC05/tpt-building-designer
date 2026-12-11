@@ -16,7 +16,7 @@ Last Updated: 09/12/2026
 - [x] Carbon footprint calculator
 - [x] Construction logistics
 - [x] 3D Viewer
-- [x] IFC Export
+- [x] IFC Export (correction: the exporter wrote an empty DATA section and never produced usable entities. Rewritten so every entity is written with a valid reference; checked by tests/IFCExporter.test.js. Still coarse: slabs only, no columns, walls or cores)
 - [x] Floor plan generator
 - [x] Acoustic performance
 - [x] Daylight analysis
@@ -43,6 +43,69 @@ Last Updated: 09/12/2026
 ---
 
 ---
+
+## 🔎 PLATFORM REVIEW (2026-12-12) — OPEN TASKS
+
+Source: read-only code audit. File references are leads to confirm, not verified facts.
+
+### Phase 1: Bugs (do first)
+- [x] DXF export from floor viewer posts `params` but server reads `parameters`, so the DXF is a default building (`src/modules/FloorLayoutViewer.js:477`, `server.js:443`) (fixed: viewer sends `parameters`)
+- [x] Stored XSS: tender HTML interpolates `projectMeta` unescaped; check `</script>` escaping of embedded JSON (`src/modules/SubcontractorTenderEngine.js:25-30,47,92-94`) (fixed: escapeHtml for project fields, scriptJson for every value in the script block)
+- [x] Remove `stack: error.stack` from client responses (`server.js:116,142`)
+- [x] `/export-trade-pdf` and `/parse-tender-return` skip validation: missing fields give 500, and characters outside WinAnsi crash `drawText` (`server.js:172-345,373`) (fixed: body/field validation, sanitised unit text)
+- [x] `/gis-context`: add fetch timeout, rate limit and `address` length/type check; upstream 429 currently becomes 500 (`server.js:462`, `GISContextLoader.js:128`) (fixed: 10 s timeout, 10 req/min per client, 200-char address limit, 429/502/504 passed through)
+- [x] Server hardening: restrict CORS, bind to localhost by default, `PORT` env var, stop serving `/src`, resolve `public/` from `__dirname`, JSON error middleware (`server.js:21,24,499`) (done: CORS limited to localhost, HOST defaults to 127.0.0.1, paths resolved from __dirname, JSON error handler, 1 mb body limit. /src is kept because the GUI imports from it)
+- [x] Floor viewer: crash when storeys drop below current level; rebuild level dropdown on refresh (`FloorLayoutViewer.js:164,207`)
+- [x] Floor viewer: dispose on Esc/backdrop close, so the render loop and WebGL context are released (`index.html:1612-1646`) (fixed: mountDialog takes an onClose callback)
+- [x] Floor viewer: arrow keys double-step when the level `<select>` has focus (`FloorLayoutViewer.js:294`)
+- [x] Wheel zoom: honour `deltaMode` (Firefox line units) and make easing time-based (`SmoothZoom.js:59`, `FloorLayoutViewer.js:318`) (fixed in both FloorLayoutViewer and SmoothZoom)
+- [x] Fit view clips corners on square plates; use 0.707 factor (`FloorLayoutViewer.js:871`)
+- [x] Apply region on `/generate`, `/generate-trade-work-pack`, `/carbon-budget`, `/export-dxf`; keep query string in `/api` redirect (`server.js:492`) (partly: region validated on all four routes; trade pack pricing now runs under the region. /generate, /carbon-budget and /export-dxf validate the region but do not price with it, as they do not use pricing)
+- [x] Minor: dispose new `ThreeDViewer` materials; escape `amenityType` before `innerHTML` (`FloorLayoutViewer.js:367-373`); tighten 0.5 m tolerance in `tests/FloorServiceRoutes.test.js:98` (done: amenity type escaped, test tolerance tightened to 0.05 m, ThreeDViewer geometries, materials and shared palette disposed)
+- [x] Tests for `/export-dxf`, `/export-trade-pdf` and tender HTML escaping (tests/PlatformFixes.test.js, which starts the real server)
+- [ ] Review and commit the uncommitted viewer work (`FloorLayoutViewer.js`, `FloorServiceRoutes.js`, `SmoothZoom.js`, `ThreeDViewer.js`, `FloorPlanGenerator.js`, `public/index.html`)
+
+### Phase 2: Adoption and usability
+- [x] Typology templates: office, residential, mixed-use, hotel as parameter files in `examples/`, plus a GUI "Start from template" picker (extend `#building-preset`) Partly done: four parameter files in examples/templates/ (office NZ, residential AU, hotel US, mixed-use UK); a GUI picker is still to do. Amenity mixes are not in the parameter files yet Done: the templates are in the existing building dropdown under 'Typology templates'. GET /api/v1/templates serves them from examples/templates (labels in index.json). Amenity floors are now in the template files (`amenities` key, e.g. `"0": "lobby"`), applied by createSkyscraper and by the GUI preset loader; invalid types or levels are refused
+- [~] Add examples for seeded non-NZ regions (US, Singapore, etc.) Partly done: AU, US, UK and SG templates exist (SG: residential-tower-25-storey-sg.json, also in the batch run). Other seeded regions still to do
+- [ ] One versioned project file (`.tptproject.json`): params, region overrides, carbon target, site data; used by GUI import/export, CLI `--params` and share links; publish a JSON schema
+- [x] Share link: include region overrides, carbon target and site data; add size guard. Done: region edits (as a region profile), item rates and the carbon target are in the link and are validated on open; links over 6,000 characters are refused with a message. Site data is NOT in the link yet (it is a whole GeoJSON file, not a few values). Covered by an e2e check
+- [~] CLI: `--list-regions`, `--list-examples`, `--init <template>`, `--format json`, `--formats pdf,xlsx,ifc,dxf`, `--watch`, printed output manifest Partly done: --list-regions, --list-examples, --init, --format json and --batch <dir> (a summary per design plus manifest.json) are in. --formats (pdf, xlsx, ifc, dxf) and the printed list of exported files are done. --watch is still to do
+- [x] `npm run web`: `--port` and `PORT` support PORT env was already supported; --port flag still to do Done: npm run web -- --port <n>; invalid values exit with code 1 (tested).
+- [x] Vendor three.js locally so the 3D view works offline (currently loads from unpkg, `index.html` ~499-508) Done: three, pdf-lib and uuid are served from node_modules (/vendor/...). exceljs still loads from esm.sh (no ESM build in node_modules); a test covers the vendored routes
+- [x] Build CSS automatically on `npm start` / `npm run web` (or commit the bundle; `public/dist/` is gitignored) Done: prestart and preweb scripts run build:css before npm start and npm run web.
+- [ ] Empty-state "load example" button in GUI
+- [x] `npm run demo`: start server and open a prefilled design. Done: scripts/demo.mjs (`--params`, `--port`, `--no-open`); the design goes in the URL fragment, as with share links
+- [x] Fix stale region list in `QUICKSTART.md:81` (11 listed; catalogue has 36) Done: list replaced with a pointer to --list-regions
+- [~] Reframe README from NZ-centric to multi-region. Done: a regions note near the top, and the cost line no longer says "rate libraries (NZ/AU)". Module descriptions that name NZ standards are unchanged
+- [x] Update CLAUDE.md and this file: `ThreeDViewer` and `FloorPlanGenerator` are no longer stubs (removed from the stub list in CLAUDE.md)
+- [x] Move `notes.txt`, `history/`, `SETUP_RECOMMENDATIONS.md` out of the repo root (now in `docs/archive/`, moved with git mv)
+- [x] Add `CONTRIBUTING.md`
+- [~] Accessibility: tab roles, keyboard-reachable tooltips (`data-tip`), text alternative for the 3D canvas, `prefers-reduced-motion`. Done: reduced-motion rule in public/styles.css; the 3D view is a labelled region pointing to the statistics. Keyboard tooltips are done: tips show on focus, and the "?" help icons take focus. Still open: tab roles (not yet checked with a screen reader)
+- [ ] Mobile: better layout below 900px (side panel is 40% height)
+
+### Phase 3: Automation and API
+- [x] OpenAPI spec generated from `RequestValidation`, served at `/api/v1/openapi.json` Done: src/core/OpenApiSpec.js, served at /api/v1/openapi.json. Enums come from RequestValidation. A test fails if a registered route is missing from the spec.
+- [ ] BLOCKED: Expose `DesignOptimiser`, `DesignOptionComparator`, `SensitivityUncertaintyAnalysis` as `/optimise`, `/compare`, `/sensitivity` (add tests) Not exposed yet. DesignOptimiser scores designs with its own formulas, reads floorCount (the model uses storeys) and sets codeCompliance with Math.random(), so its output is not a building result. SensitivityUncertaintyAnalysis needs costEstimator, carbon, constructabilityReview and structural, which the server does not attach, and its parameter response is a linear placeholder. Fix the models first
+- [x] Expose `IFCExporter` as `/export-ifc` Done: POST /api/v1/export-ifc. The exporter was rewritten first (see the IFC Export entry).
+- [x] Batch run: `tpt run --batch examples/ --out dir`. Done as `npm start -- --batch <dir> --out <dir>` (there is no `tpt` command). Writes one summary JSON per design and a manifest.json; exits 1 if any design fails
+- [ ] CI step: diff outputs against `examples/output` and comment on PRs. Not done: the golden tests already pin the totals (tests/golden.test.js), and commenting on PRs needs pull-request write permission that ci.yml does not grant. Decision needed before adding it
+- [ ] Later: async jobs with IDs, webhooks, server-side project store
+
+### Phase 4: Missing features and ideas
+- [ ] Geometry generalisation: polygon footprint, podium plus tower, setbacks, taper/twist, orientation (touches all downstream modules)
+- [ ] Open exports: glTF/GLB from the three.js scene; gbXML; CSV/JSON of BoQ, carbon and schedules; IFC property sets and quantities, validated in CI
+- [ ] Scenario matrix report: options against cost, carbon and programme, in one Excel/PDF (uses `ParetoFront`)
+- [ ] "Explain this number": provenance on outputs, linked to region value sources; confidence label on simplified modules (energy, daylight, fire, lift, wind)
+- [ ] AI brief to design to compliance loop: project file plus compliance summary from a pasted brief (also needs the live API test below)
+- [ ] Live data integrations: EPD (Environdec/EC3), pricing, P6 XER export
+- [ ] Rhino/Speckle bridge and IFC import for site context
+
+### Phase 5: Test debt
+- [~] Direct tests for exporters (`DXFExporter`, `IFCExporter`), `SubcontractorTenderEngine`, `CostEstimationEngine`, `CarbonFootprintCalculator`, `ReportGenerator`, `GISContextLoader` (mock fetch). Done: DXFExporter, CostEstimationEngine, CarbonFootprintCalculator (tests/CostAndCarbonModules.test.js, tests/DXFExporter.test.js) and GISContextLoader with fetch stubbed (tests/GISContextLoader.test.js). ReportGenerator is now tested (tests/ReportGenerator.test.js). Still open: IFCExporter and SubcontractorTenderEngine have only their existing tests
+- [ ] Test the remaining ~50 untested modules, starting with engineering modules (fire, lift, energy, daylight)
+- [x] Coverage threshold in CI. CI runs `npm run test:coverage` (lines 35%, statements 35%, functions 30%, branches 33%; measured 39% / 38% / 34% / 37%). Update: the step goes through the retry wrapper in scripts/run-tests.mjs again (restored), so the known "reading 'config'" flake is retried once in CI, as it is locally
+- [ ] Live API test of the AI assistant (still untested against the live API)
 
 ## 🛠 PLATFORM REVIEW — BUGS & FIXES
 
@@ -73,7 +136,7 @@ Last Updated: 09/12/2026
 - [x] Documented the empty `catch` in `DesignOptimiser`, which silently ignored comparison errors
 - [x] Pre-commit hook: husky v9 (`prepare` script, `.husky/pre-commit` runs `npm run lint`). Blocks commits only on lint errors; warnings do not block
 - [x] Cleared the 72 `no-unused-vars` warnings (lint now reports 0 warnings). Unused imports and a dead `hasWarnings` flag were removed rather than renamed
-- [ ] Vitest "reading 'config'" failure (open): every test file fails at its first describe() with this error, in bursts. Seen again after the cache clear that appeared to fix it. It cleared on its own within minutes each time, and a single file run then passed with every reporter, so clearing node_modules/.vite is NOT the fix. Both bursts came shortly after files were created or edited and after e2e runs; no leftover node processes were found. Next step if it recurs: capture the full stack (reporter=json hides it), and check for an editor extension or antivirus touching the project. Seen a third time right after a CSS build, but 3 build-then-test runs and 5 plain runs passed, so the build is not the cause. Mitigation added (not a fix): `npm test` now runs `scripts/run-tests.mjs`, which retries once only when the exact "reading 'config'" load failure occurs with no tests run; a second failure is reported and fails the run. The retry path has not been exercised yet.
+- [ ] Vitest "reading 'config'" failure (open): every test file fails at its first describe() with this error, in bursts. Seen again after the cache clear that appeared to fix it. It cleared on its own within minutes each time, and a single file run then passed with every reporter, so clearing node_modules/.vite is NOT the fix. Both bursts came shortly after files were created or edited and after e2e runs; no leftover node processes were found. Next step if it recurs: capture the full stack (reporter=json hides it), and check for an editor extension or antivirus touching the project. Seen a third time right after a CSS build, but 3 build-then-test runs and 5 plain runs passed, so the build is not the cause. Later occurrences: the failure hit every file on several runs in a row, then cleared without any change; the full suite passed on the next run with both the default fork pool and --pool=threads. Mitigation added (not a fix): `npm test` now runs `scripts/run-tests.mjs`, which retries once only when the exact "reading 'config'" load failure occurs with no tests run; a second failure is reported and fails the run. The retry path has not been exercised yet. Update (later session): on Node v26.13.1 (this machine) the suite failed to load on every run for a long stretch, with the message 'Vitest failed to find the current suite' and a DEP0205 warning from module.register(). CI uses Node 22, so a Node 22 comparison is the next check. Node 22 check run (v22.24.0, via npx node@22): the full suite passes (17 files, 242 tests), the test wrapper passes and lint is clean. One CLI test needed a longer timeout (the CLI takes about 2-3 s to load). Still to decide: pin Node 22 in package.json engines or .nvmrc.
 - [x] `RESTApiInterface` was attached as `skyscraper.api` but no HTTP route or test used it: removed the attachment and the module (recoverable from git history)
 
 ## 🛠 PLATFORM REVIEW — FOUND IN BCF WORK
@@ -108,9 +171,9 @@ Today four region tables disagree: standards (12 regions, StandardsRegistry), pr
 - [~] Phase 4 (partial): all 22 jurisdictions on the list (US CA MX BR UK DE FR IT ES NL JP CN KR IN SG HK AE SA AU NZ ZA ID) now have standard names. Each name has a source URL from the search results where one was found (standardSources), or null. Corrected contradicted seeded names: SG (CP 65 to SS EN Eurocodes, per the BCA), UK structural (BS 8110 to BS EN 1992-1-1), CN concrete (GB 50010-2010 to 2015), ID (SNI 1726:2019, SNI 2847:2019, SNI 1727:2020), IN seismic (IS 1893 Part 1:2016). NOT done: loads and hazard values for all countries except NZ and the 12 seeded ones (still generic placeholders); pricing factors are not cited; most standard names are still unchecked against official texts; NZ edition check (NZS 3101, NZS 1170.5) and the Chinese GB 50011 edition are open. Search quality was mixed: many results were Scribd copies or software vendors and were not used as sources
 - [ ] Phase 4 follow-up: check each standard name against its official text; source loads and hazard values per country (and check the NZ hazard placeholder choice); add pricing source or mark indicative; show per-name sources in the GUI panel
 - [x] Loads and hazard values, US/UK/NZ pass: new `valueSources` group gives a source per value ("loads.live" -> URL). US live load 2.40 kPa (office, 50 psf) sourced to the ICC 2024 IBC structural document; US snow and temperature stay seeded and indicative (ground snow is site-specific). NZ seismic 0.4 kept, sourced to MBIE Z-values page, which gives Wellington 0.40 and Auckland 0.13: DECISION NEEDED on whether NZ should default to 0.4 (Wellington) or a city preset. UK: no UK National Annex load table found in two searches, so UK loads and hazard are unchanged and unsourced; NZ live load 3.5 is unsourced (NZS 1170.1 table not found)
-- [ ] NZ default seismic factor: choose the national default or add city presets (Auckland 0.13, Wellington 0.40), then change the NZ structural results if needed
+- [x] NZ default seismic factor: DECIDED (docs/regions.md, Decisions). Keep 0.4 (Wellington, the conservative fallback) and keep the Auckland 0.13 and Wellington 0.40 city presets beside it. No change to NZ results. Original question: choose the national default or add city presets (Auckland 0.13, Wellington 0.40), then change the NZ structural results if needed
 - [~] Phase 5 (partial): docs/regions.md written (layers, statuses, origins, how to add a country, known gaps). Test for a missing status exists in tests/Regions.test.js. Still to do: a test that fails when a numeric value has no status is covered only for groups; site-data doc references checked
-- [ ] Cost: cite a cost index for pricing factors or mark them indicative
+- [x] Cost: cite a cost index for pricing factors or mark them indicative. DECIDED: marked indicative (all 34 regions; docs/regions.md, Decisions). Citing a cost index per region is still open as a separate piece of work
 
 ## 🧪 PLATFORM REVIEW — AUTOMATION & USABILITY
 

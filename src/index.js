@@ -86,15 +86,40 @@ const DEFAULT_PARAMETERS = {
  * @param {object} [options.parameters] - BuildingModel parameters; override the reference tower
  * @param {string} [options.region='NZ'] - standards region code (see StandardsRegistry)
  */
+// Amenity types a floor can take. They match the layouts in FloorPlanGenerator.
+export const AMENITY_TYPES = Object.freeze([
+    'retail', 'restaurant', 'gym', 'pool', 'helipad', 'hotel', 'service', 'storage',
+    'vault', 'carpark', 'lobby', 'endoftrip', 'fireservices', 'office',
+]);
+
+// Floor amenities from a parameter file: { "<level>": "<amenity type>" }
+function applyAmenities(building, amenities) {
+    if (amenities === null || amenities === undefined) return;
+    if (typeof amenities !== 'object' || Array.isArray(amenities)) {
+        throw new Error('amenities must be an object of level → amenity type');
+    }
+    for (const [level, type] of Object.entries(amenities)) {
+        const n = Number(level);
+        if (!Number.isInteger(n)) throw new Error(`amenity level "${level}" must be a whole number`);
+        if (!AMENITY_TYPES.includes(type)) {
+            throw new Error(`unknown amenity "${type}" on level ${level}; use one of: ${AMENITY_TYPES.join(', ')}`);
+        }
+        building.setFloorAmenity(n, type); // throws if the level is outside the building
+    }
+}
+
 export function createSkyscraper({ parameters = {}, region = 'NZ' } = {}) {
     // Building jurisdiction - CHANGE THIS FOR ANY COUNTRY
     standardsRegistry.setRegion(region);
+
+    // `amenities` is not a BuildingModel parameter; it is applied once the building exists
+    const { amenities = {}, ...designParameters } = parameters;
 
     const skyscraper = new BuildingModel({
         ...DEFAULT_PARAMETERS,
         windLoad: standardsRegistry.getRegionalFactor('windLoadFactor'),
         seismicZone: standardsRegistry.getRegionalFactor('seismicZoneFactor'),
-        ...parameters,
+        ...designParameters,
     });
 
     // Attach discipline modules to building model - ORDER IS IMPORTANT!
@@ -172,6 +197,7 @@ export function createSkyscraper({ parameters = {}, region = 'NZ' } = {}) {
     skyscraper.specifications = new SpecificationWriter(skyscraper);
     skyscraper.consentPack = new BuildingConsentPackGenerator(skyscraper);
 
+    applyAmenities(skyscraper, amenities);
     return skyscraper;
 }
 

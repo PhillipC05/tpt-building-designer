@@ -13,6 +13,8 @@
  *   const ctx = await gis.loadSiteContextByCoords(-36.8485, 174.7633);
  */
 
+const REQUEST_TIMEOUT_MS = 10_000;
+
 export default class GISContextLoader {
   constructor(buildingModel) {
     this.building = buildingModel;
@@ -61,8 +63,7 @@ export default class GISContextLoader {
 
   async _geocode(query) {
     const url = `${this._nominatimBase}/search?q=${encodeURIComponent(query)}&format=json&limit=1&addressdetails=1`;
-    const resp = await fetch(url, { headers: { 'Accept-Language': 'en', 'User-Agent': 'TPT-Building-Designer/1.0' } });
-    if (!resp.ok) throw new Error(`Nominatim error: ${resp.status}`);
+    const resp = await this._request(url, { headers: { 'Accept-Language': 'en', 'User-Agent': 'TPT-Building-Designer/1.0' } });
     const data = await resp.json();
     if (!data.length) return null;
     return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon), displayName: data[0].display_name };
@@ -70,8 +71,7 @@ export default class GISContextLoader {
 
   async reverseGeocode(lat, lng) {
     const url = `${this._nominatimBase}/reverse?lat=${lat}&lon=${lng}&format=json`;
-    const resp = await fetch(url, { headers: { 'User-Agent': 'TPT-Building-Designer/1.0' } });
-    if (!resp.ok) throw new Error(`Nominatim reverse error: ${resp.status}`);
+    const resp = await this._request(url, { headers: { 'User-Agent': 'TPT-Building-Designer/1.0' } });
     return resp.json();
   }
 
@@ -147,13 +147,34 @@ out body;`;
   }
 
   async _overpass(query) {
-    const resp = await fetch(this._overpassBase, {
+    const resp = await this._request(this._overpassBase, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: 'data=' + encodeURIComponent(query)
     });
-    if (!resp.ok) throw new Error(`Overpass API error: ${resp.status}`);
     return resp.json();
+  }
+
+  // Fetch from a public map service with a timeout. Failures carry `upstreamStatus`
+  // (429 when the service is busy, 502 for other errors, 504 on timeout) so the API can
+  // report them instead of a generic 500.
+  async _request(url, init = {}) {
+    let resp;
+    try {
+      resp = await fetch(url, { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+    } catch (cause) {
+      const timedOut = cause?.name === 'TimeoutError';
+      const error = new Error(timedOut ? 'Map service did not respond in time' : `Map service unreachable: ${cause.message}`);
+      error.upstreamStatus = timedOut ? 504 : 502;
+      throw error;
+    }
+    if (!resp.ok) {
+      const busy = resp.status === 429;
+      const error = new Error(busy ? 'Map service is busy, try again shortly' : `Map service error: ${resp.status}`);
+      error.upstreamStatus = busy ? 429 : 502;
+      throw error;
+    }
+    return resp;
   }
 
   // ─── Helpers ──────────────────────────────────────────────────────────────

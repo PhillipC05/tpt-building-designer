@@ -512,17 +512,27 @@ export class ReportGenerator {
         return { path: outputPath, scenarios: Object.keys(report.scenarios).length };
     }
 
-    async exportAllReports(basePath) {
+    /**
+     * Write every report to basePath. `formats` limits the output to some of 'pdf' and 'xlsx'
+     * (null or omitted = all).
+     */
+    async exportAllReports(basePath, formats = null) {
         if (fsPromise && !fs) await fsPromise;
         if (fs && !fs.existsSync(basePath)) fs.mkdirSync(basePath, { recursive: true });
+        const jobs = [
+            ['pdf', () => this.generatePDFReport(`${basePath}/DesignReport.pdf`)],
+            ['xlsx', () => this.generateExcelBOQ(`${basePath}/BillOfQuantities.xlsx`)],
+            ['xlsx', () => this.generateMaterialSchedule(`${basePath}/MaterialSchedule.xlsx`)],
+            ['pdf', () => this.generateDrawingSheet(`${basePath}/DrawingSheet.pdf`)],
+            ['pdf', () => this.generateSpecifications(`${basePath}/ProjectSpecifications.pdf`)],
+            ['pdf', () => this.generateMethodStatement(`${basePath}/MethodStatement.pdf`)],
+            ['pdf', () => this.generateClimateScenariosReport(`${basePath}/ClimateScenarios.pdf`)],
+        ];
         const reports = [];
-        reports.push(await this.generatePDFReport(`${basePath}/DesignReport.pdf`));
-        reports.push(await this.generateExcelBOQ(`${basePath}/BillOfQuantities.xlsx`));
-        reports.push(await this.generateMaterialSchedule(`${basePath}/MaterialSchedule.xlsx`));
-        reports.push(await this.generateDrawingSheet(`${basePath}/DrawingSheet.pdf`));
-        reports.push(await this.generateSpecifications(`${basePath}/ProjectSpecifications.pdf`));
-        reports.push(await this.generateMethodStatement(`${basePath}/MethodStatement.pdf`));
-        reports.push(await this.generateClimateScenariosReport(`${basePath}/ClimateScenarios.pdf`));
+        for (const [ext, run] of jobs) {
+            if (formats && !formats.includes(ext)) continue;
+            reports.push(await run());
+        }
         return reports;
     }
 }

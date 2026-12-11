@@ -5,6 +5,7 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { SmoothZoom } from './SmoothZoom.js';
 
 export class ThreeDViewer {
     constructor(buildingModel) {
@@ -19,7 +20,12 @@ export class ThreeDViewer {
         
         this.materials = {
             concrete: new THREE.MeshStandardMaterial({ color: 0x888888, roughness: 0.8 }),
-            glass: new THREE.MeshStandardMaterial({ color: 0x88ccff, transparent: true, opacity: 0.6 }),
+            glass: new THREE.MeshStandardMaterial({ color: 0x6fa3b8, transparent: true, opacity: 0.72, metalness: 0.35, roughness: 0.15, depthWrite: false }),
+            amenityGlass: new THREE.MeshStandardMaterial({ color: 0xe0b87a, transparent: true, opacity: 0.72, metalness: 0.2, roughness: 0.2, depthWrite: false }),
+            plant: new THREE.MeshStandardMaterial({ color: 0x3f4a57, roughness: 0.9 }),
+            stone: new THREE.MeshStandardMaterial({ color: 0xd6d3cd, roughness: 0.85 }),
+            mullion: new THREE.MeshStandardMaterial({ color: 0x2f3a46, metalness: 0.6, roughness: 0.35 }),
+            parapet: new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.7 }),
             steel: new THREE.MeshStandardMaterial({ color: 0x666666, metalness: 0.9, roughness: 0.2 }),
             floor: new THREE.MeshStandardMaterial({ color: 0xdddddd, side: THREE.DoubleSide }),
             core: new THREE.MeshStandardMaterial({ color: 0x555555 }),
@@ -86,7 +92,9 @@ export class ThreeDViewer {
         this.controls = new OrbitControls(this.camera, this.renderer.domElement);
         this.controls.enableDamping = true;
         this.controls.dampingFactor = 0.05;
-        
+        this._updateZoomLimits();
+        this.smoothZoom = new SmoothZoom(this.camera, this.controls, this.renderer.domElement);
+
         // Lighting
         this.setupLighting();
         
@@ -98,6 +106,18 @@ export class ThreeDViewer {
         
         // Start animation loop
         this.animate();
+    }
+
+    /**
+     * Limit how far the orbit camera can zoom. Without limits, zooming in can move the
+     * camera inside the building (walls are back-face culled, so the model vanishes) and
+     * zooming out can send it so far away that the model is lost.
+     */
+    _updateZoomLimits() {
+        const p = this.building.parameters;
+        const footprint = Math.max(p.buildingWidth, p.buildingDepth);
+        this.controls.minDistance = footprint * 0.8 + 5;
+        this.controls.maxDistance = Math.hypot(p.buildingWidth, p.buildingDepth, this.building.totalHeight) * 2.5;
     }
 
     setupLighting() {
@@ -145,7 +165,11 @@ export class ThreeDViewer {
                     wallHeight,
                     p.buildingDepth + 0.2
                 );
-                const facade = new THREE.Mesh(facadeGeometry, this.materials.glass);
+                // Plant floors read as solid louvred bands; amenity floors get a warm glass tint
+                const facadeMaterial = floor.type === 'MECHANICAL' ? this.materials.plant
+                    : floor.type === 'AMENITY' ? this.materials.amenityGlass
+                    : this.materials.glass;
+                const facade = new THREE.Mesh(facadeGeometry, facadeMaterial);
                 facade.position.set(0, floor.elevation + 0.3 + wallHeight / 2, 0);
                 floorGroup.add(facade);
                 
@@ -161,6 +185,9 @@ export class ThreeDViewer {
             this.buildingMesh.add(floorGroup);
         });
         
+        // Tower massing: podium, vertical mullions and crown
+        this.generateTowerDetails();
+
         // Add Foundations and Piling
         this.generateFoundations();
         
@@ -168,6 +195,50 @@ export class ThreeDViewer {
         this.generateMEPServices();
         
         this.scene.add(this.buildingMesh);
+    }
+
+    /**
+     * Adds the parts that make the stack read as a skyscraper rather than a stack of slabs:
+     * a stone podium at the base, vertical mullions on each face, and a crown with a
+     * parapet, plant room and mast.
+     */
+    generateTowerDetails() {
+        const p = this.building.parameters;
+        const floors = this.building.floors;
+        const W = p.buildingWidth;
+        const D = p.buildingDepth;
+        const last = floors[floors.length - 1];
+        const top = last.elevation + last.height;
+        const add = (geometry, material, x, y, z) => {
+            const mesh = new THREE.Mesh(geometry, material);
+            mesh.position.set(x, y, z);
+            mesh.castShadow = true;
+            this.buildingMesh.add(mesh);
+            return mesh;
+        };
+
+        // Podium over the first two levels, slightly wider than the tower
+        const podiumHeight = floors[0].height + (floors[1] ? floors[1].height : 0);
+        add(new THREE.BoxGeometry(W + 8, podiumHeight, D + 8), this.materials.stone, 0, podiumHeight / 2, 0);
+
+        // Vertical mullions on all four faces, spaced on the facade grid
+        const mullionW = 0.35;
+        const gx = Math.max(p.facadeGridX || 4.2, 1);
+        const gy = Math.max(p.facadeGridY || 3.9, 1);
+        const mullionGeo = (w, d) => new THREE.BoxGeometry(w, top, d);
+        for (let x = -W / 2; x <= W / 2 + 1e-6; x += gx) {
+            add(mullionGeo(mullionW, mullionW), this.materials.mullion, x, top / 2, D / 2);
+            add(mullionGeo(mullionW, mullionW), this.materials.mullion, x, top / 2, -D / 2);
+        }
+        for (let z = -D / 2; z <= D / 2 + 1e-6; z += gy) {
+            add(mullionGeo(mullionW, mullionW), this.materials.mullion, W / 2, top / 2, z);
+            add(mullionGeo(mullionW, mullionW), this.materials.mullion, -W / 2, top / 2, z);
+        }
+
+        // Crown: parapet, plant room and mast
+        add(new THREE.BoxGeometry(W + 0.8, 1.2, D + 0.8), this.materials.parapet, 0, top + 0.6, 0);
+        add(new THREE.BoxGeometry(W * 0.45, 4, D * 0.45), this.materials.plant, 0, top + 1.2 + 2, 0);
+        add(new THREE.CylinderGeometry(0.4, 0.6, 18, 12), this.materials.steel, 0, top + 1.2 + 4 + 9, 0);
     }
 
     generateFoundations() {
@@ -293,6 +364,7 @@ export class ThreeDViewer {
         if (canvas.width === 0 || canvas.height === 0) return;
         
         this.controls.update();
+        this.smoothZoom?.update();
         this.renderer.render(this.scene, this.camera);
     }
 
@@ -377,6 +449,7 @@ export class ThreeDViewer {
             p.buildingDepth * 2
         );
         this.controls.target.set(0, this.building.totalHeight * 0.4, 0);
+        this._updateZoomLimits();
         this.controls.update();
 
         // Rebuild building geometry
@@ -402,11 +475,22 @@ export class ThreeDViewer {
             this.renderer.dispose();
         }
         
+        this.smoothZoom?.dispose();
+
         // Dispose controls
         if (this.controls) {
             this.controls.dispose();
         }
         
+        // Release GPU resources: every geometry and material in the scene, plus the shared palette
+        if (this.scene) {
+            this.scene.traverse(obj => {
+                obj.geometry?.dispose();
+                for (const m of [].concat(obj.material ?? [])) m?.dispose?.();
+            });
+        }
+        for (const m of Object.values(this.materials || {})) m?.dispose?.();
+
         // Clear scene references
         this.scene = null;
         this.camera = null;

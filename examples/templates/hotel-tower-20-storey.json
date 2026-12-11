@@ -1,0 +1,12 @@
+{
+  "region": "US",
+  "storeys": 20,
+  "buildingWidth": 28,
+  "buildingDepth": 22,
+  "typicalFloorHeight": 3.3,
+  "groundFloorHeight": 5.0,
+  "coreRatio": 0.24,
+  "latitude": 40.7128,
+  "longitude": -74.006,
+  "amenities": { "0": "lobby", "1": "restaurant", "19": "pool" }
+}

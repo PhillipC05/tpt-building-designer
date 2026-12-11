@@ -78,7 +78,9 @@ Add options after `--`, for example `npm start -- --storeys 30`.
 | `--storeys <n>` | Number of storeys (overrides the file) |
 | `--width <m>` | Building width in metres (overrides the file) |
 | `--depth <m>` | Building depth in metres (overrides the file) |
-| `--region <code>` | Standards and pricing region: `NZ AU US EU UK SG CN IN ZA KE NG ID` (default `NZ`) |
+| `--region <code>` | Standards and pricing region (default `NZ`). Run `npm start -- --list-regions` for every code |
+| `--list-regions` | Print every region code and name, then exit |
+| `--list-examples` | Print the starter designs and typology templates, then exit |
 | `--out <dir>` | Folder for the exported documents (default `./output`) |
 | `--no-reports` | Print the report only; do not write documents |
 | `--sweep <a:b:c>` | Compare storey counts from `a` to `b` in steps of `c`, e.g. `--sweep 20:60:5` |

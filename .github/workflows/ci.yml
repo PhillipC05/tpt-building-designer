@@ -28,8 +28,8 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Unit tests
-        run: npm test
+      - name: Unit tests with coverage threshold
+        run: npm run test:coverage
 
       - name: CSS build
         run: npm run build:css

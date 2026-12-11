@@ -26,6 +26,11 @@ export default class CarbonBudgetMonitor {
     this._budgetTCO2e = tCO2e;
   }
 
+  /** The current target in tCO2e, or null if none has been set. Does not set a default. */
+  get budgetTCO2e() {
+    return this._budgetTCO2e;
+  }
+
   setBudgetFromPreset(presetKey) {
     const preset = CarbonBudgetMonitor.PRESETS[presetKey];
     if (!preset) throw new Error(`Unknown preset: ${presetKey}`);

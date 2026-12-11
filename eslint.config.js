@@ -3,7 +3,7 @@ import globals from 'globals';
 
 export default [
   {
-    ignores: ['node_modules/**', 'public/dist/**', 'output/**', 'examples/output/**', 'history/**'],
+    ignores: ['node_modules/**', 'public/dist/**', 'output/**', 'examples/output/**', 'docs/archive/history/**'],
   },
   js.configs.recommended,
   {
